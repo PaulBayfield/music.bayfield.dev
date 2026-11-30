@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, publicToken, query as qs, type Me, type ServerInfo, type TopItem } from "./lib/api";
+import { ApiError, api, publicToken, query as qs, type Me, type ServerInfo, type TopItem } from "./lib/api";
 import { AppContext, type AppContextValue, type PlaylistSource, type SettingsPage } from "./lib/app";
 import { palette } from "./lib/colors";
 import { MOBILE_QUERY, invalidate, useApi, useMediaQuery } from "./lib/hooks";
@@ -40,7 +40,11 @@ function Root() {
   const loadMe = useCallback(() => {
     api<{ status: true; user: Me } | { status: false }>("/me").then(
       (r) => setMe(r.status ? r.user : null),
-      () => setMe(null),
+      (e) => {
+        // Only an answer from the server signs out: while it can't be reached (or restarts), keep trying.
+        if (e instanceof ApiError && e.status >= 400 && e.status < 500) setMe(null);
+        else window.setTimeout(loadMe, 3000);
+      },
     );
   }, []);
 
