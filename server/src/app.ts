@@ -6,8 +6,9 @@
 import { Hono, type Context } from "hono";
 import { stream } from "hono/streaming";
 import { sql } from "./db.ts";
-import { APP_VERSION, DEFAULT_TIMEZONE, POLL_INTERVAL_SECONDS, UPDATE_CHECK, spotify } from "./config.ts";
+import { SESSION_MAX_DAYS, APP_VERSION, DEFAULT_TIMEZONE, POLL_INTERVAL_SECONDS, UPDATE_CHECK, spotify } from "./config.ts";
 import { requireAdmin, requireUser, requireUserOrGuest, signOutEverywhere, type AppEnv } from "./auth.ts";
+import { DURATIONS, TOO_RECENT, canRevoke, isDuration, rememberDays, sessionExpiry } from "./sessions.ts";
 import { sha256 } from "./crypto.ts";
 import { bad, body, isDate, rateLimit, str } from "./http.ts";
 import { RELEASES_URL, updateStatus } from "./updates.ts";
@@ -193,7 +194,7 @@ appRoutes.get("/sessions", requireUser, async (c) => {
 });
 
 appRoutes.delete("/sessions/:id", requireUser, async (c) => {
-  const rows = await sql<{ id: string }[]>`SELECT id FROM sessions WHERE user_id = ${c.get("user").id}`;
+  const rows = await sql<{ id: string; createdAt: Date }[]>`SELECT id, created_at FROM sessions WHERE user_id = ${c.get("user").id}`;
   const target = rows.find((r) => sha256(r.id).slice(0, 24) === c.req.param("id"));
   if (target) await sql`DELETE FROM sessions WHERE id = ${target.id}`;
   return c.json({ ok: true });
