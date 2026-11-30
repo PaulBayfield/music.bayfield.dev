@@ -10,7 +10,7 @@ import { SESSION_MAX_DAYS, APP_VERSION, DEFAULT_TIMEZONE, POLL_INTERVAL_SECONDS,
 import { requireAdmin, requireUser, requireUserOrGuest, signOutEverywhere, type AppEnv } from "./auth.ts";
 import { DURATIONS, TOO_RECENT, canRevoke, isDuration, rememberDays, sessionExpiry } from "./sessions.ts";
 import { sha256 } from "./crypto.ts";
-import { bad, body, isDate, rateLimit, str } from "./http.ts";
+import { HttpError, bad, body, isDate, rateLimit, str } from "./http.ts";
 import { RELEASES_URL, updateStatus } from "./updates.ts";
 import { itemTimeline } from "./entities.ts";
 import { ARTIST, TIMESPLITS, varietyPer, type Timesplit } from "./stats.ts";
@@ -190,18 +190,34 @@ appRoutes.get("/sessions", requireUser, async (c) => {
     SELECT id, method, user_agent, ip, created_at, last_seen_at FROM sessions
     WHERE user_id = ${c.get("user").id} AND expires_at > now() ORDER BY last_seen_at DESC`;
   // The id is the token's hash; hash it again so the page never sees anything a cookie could be checked against.
-  return c.json(rows.map((r) => ({ ...r, id: sha256(r.id).slice(0, 24), current: r.id === current })));
+  return c.json(rows.map((r) => ({ ...r, id: sha256(r.id).slice(0, 24), current: r.id === current, revocable: r.id !== current && canRevoke(c.get("session")!.createdAt.getTime(), r.createdAt.getTime()) })));
+});
+
+/** How long this device stays signed in without activity. */
+appRoutes.get("/session-duration", requireUser, (c) => c.json({ days: c.get("session")!.idleDays, choices: DURATIONS, maxDays: SESSION_MAX_DAYS }));
+
+appRoutes.patch("/session-duration", requireUser, async (c) => {
+  const { days } = await body(c);
+  if (!isDuration(days)) throw bad("Pick one of the offered durations");
+  const s = c.get("session")!;
+  await sql`UPDATE sessions SET idle_days = ${days}, expires_at = ${sessionExpiry(s.createdAt.getTime(), days)} WHERE id = ${s.id}`;
+  rememberDays(c, days);
+  return c.json({ ok: true });
 });
 
 appRoutes.delete("/sessions/:id", requireUser, async (c) => {
   const rows = await sql<{ id: string; createdAt: Date }[]>`SELECT id, created_at FROM sessions WHERE user_id = ${c.get("user").id}`;
   const target = rows.find((r) => sha256(r.id).slice(0, 24) === c.req.param("id"));
+  if (target && !canRevoke(c.get("session")!.createdAt.getTime(), target.createdAt.getTime())) throw new HttpError(403, TOO_RECENT);
   if (target) await sql`DELETE FROM sessions WHERE id = ${target.id}`;
   return c.json({ ok: true });
 });
 
 appRoutes.post("/sessions/revoke-others", requireUser, async (c) => {
-  await signOutEverywhere(c.get("user").id, c.get("session")!.id);
+  const { id, createdAt } = c.get("session")!;
+  // Only the sessions this one may sign out (see canRevoke).
+  const rows = await sql<{ id: string; createdAt: Date }[]>`SELECT id, created_at FROM sessions WHERE user_id = ${c.get("user").id} AND id <> ${id}`;
+  for (const r of rows) if (canRevoke(createdAt.getTime(), r.createdAt.getTime())) await sql`DELETE FROM sessions WHERE id = ${r.id}`;
   return c.json({ ok: true });
 });
 
