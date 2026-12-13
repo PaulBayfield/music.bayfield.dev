@@ -159,4 +159,5 @@ authRoutes.post("/dev-login", async (c) => {
   return c.json({ ok: true });
 });
 
-authRoutes.get("/me", requireUser, (c) => c.json(meView(c.get("user"))));
+// Signed in, or opened through a public link (read-only, `guest`).
+authRoutes.get("/me", requireUserOrGuest, (c) => c.json(meView(c.get("user"), c.get("guest"))));

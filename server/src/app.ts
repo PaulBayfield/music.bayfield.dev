@@ -254,7 +254,8 @@ appRoutes.get("/export", requireUser, async (c) => {
 
 appRoutes.post("/profile/delete-account", requireUser, async (c) => {
   const user = c.get("user");
-  if (str((await body(c)).confirm, 100) !== user.username) throw bad("Type your name to confirm");
+  const confirm = str((await body(c)).confirm, 100);
+  if (confirm !== user.id && confirm !== user.username) throw bad("Type your username to confirm");
   if (user.isAdmin) {
     const [{ count }] = await sql<{ count: number }[]>`SELECT count(*)::int AS count FROM users WHERE is_admin AND id <> ${user.id}`;
     const [{ others }] = await sql<{ others: number }[]>`SELECT count(*)::int AS others FROM users WHERE id <> ${user.id}`;

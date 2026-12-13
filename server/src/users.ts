@@ -65,6 +65,8 @@ export function meView(u: User, guest = false) {
     publicToken: u.publicToken,
     firstListenedAt: u.firstListenedAt,
     // Added by this app.
+    /** The display name, for the shared shell (@paulbayfield/ui). */
+    name: u.username,
     email: guest ? null : u.email,
     /** The time zone in effect. */
     timezone: tzOf(u),
