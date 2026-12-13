@@ -1,12 +1,10 @@
+import { invalidate, useApi, CopyButton, useToast, Download, ExternalLink, Refresh, Upload, PageHeader, Row } from "@paulbayfield/ui";
 import { useEffect, useRef, useState } from "react";
 import { api, query as qs, type Artist, type HistoryItem, type ImportState } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { invalidate, useApi } from "../../lib/hooks";
 import { useSettings } from "../../lib/settings";
-import { CopyButton, useToast } from "../common";
-import { Download, ExternalLink, Refresh, SpotifyLogo, Upload } from "../icons";
+import { SpotifyLogo } from "../SpotifyLogo";
 import { Cover } from "../music";
-import { PageHeader, Row } from "./common";
 
 // --- Spotify ---
 
@@ -48,7 +46,7 @@ export function SpotifyPage() {
             }}
           >
             <Refresh size={14} />
-            {last ? f.relative(last, t) : t("never")}
+            {last ? f.relative(last) : t("never")}
           </button>
         </Row>
         <Row label={t("reconnect")} hint={t("reconnectHint")}>
@@ -86,7 +84,7 @@ function LastCollected() {
                 <span className="small muted">{p.track.full_artists.map((a) => a.name).join(", ")}</span>
               </div>
               <span className="small muted tabular" title={new Date(p.played_at).toLocaleString(f.locale)}>
-                {f.relative(p.played_at, t)}
+                {f.relative(p.played_at)}
               </span>
             </div>
           ))}
@@ -169,7 +167,7 @@ export function ImportPage() {
                     <span className={`badge${i.status === "success" ? " good" : ""}`}>{t(STATUS[i.status])}</span>
                   </span>
                   <span className="small muted">
-                    {f.relative(i.createdAt, t)} · {t("importProgress", { current: f.number(i.current), total: f.number(i.total) })}
+                    {f.relative(i.createdAt)} · {t("importProgress", { current: f.number(i.current), total: f.number(i.total) })}
                   </span>
                   {i.status === "progress" && (
                     <div className="meter">

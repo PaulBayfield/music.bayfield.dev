@@ -1,15 +1,9 @@
-// Talking to the Music server (same origin; Vite proxies /api in development).
+// Talking to the Music server: @paulbayfield/ui's api (same origin; Vite proxies /api in development).
 // Opened through a public link (?token=…), every request carries the token: read-only, as on YourSpotify.
 
-export class ApiError extends Error {
-  status: number;
-  code?: string;
-  constructor(status: number, message: string, code?: string) {
-    super(message);
-    this.status = status;
-    this.code = code;
-  }
-}
+import { setApiParams } from "@paulbayfield/ui";
+
+export { api, ApiError } from "@paulbayfield/ui";
 
 /** The public link's token, if the app was opened through one. */
 export const publicToken: string | null = new URLSearchParams(location.search).get("token");
@@ -19,22 +13,8 @@ export function withToken(path: string): string {
   return `${path}${path.includes("?") ? "&" : "?"}token=${encodeURIComponent(publicToken)}`;
 }
 
-export async function api<T>(path: string, init?: { method?: string; body?: unknown; form?: FormData }): Promise<T> {
-  const res = await fetch(`/api${withToken(path)}`, {
-    method: init?.method ?? (init?.body !== undefined || init?.form ? "POST" : "GET"),
-    headers: init?.body !== undefined ? { "Content-Type": "application/json" } : undefined,
-    body: init?.form ?? (init?.body !== undefined ? JSON.stringify(init.body) : undefined),
-    credentials: "same-origin",
-  });
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    if (res.status === 401 && !path.startsWith("/auth/") && !publicToken) window.dispatchEvent(new Event("music:signed-out"));
-    throw new ApiError(res.status, data?.error ?? data?.message ?? data?.code ?? `Request failed (${res.status})`, data?.code);
-  }
-  if (res.status === 204) return undefined as T;
-  const type = res.headers.get("content-type") ?? "";
-  return (type.includes("json") ? res.json() : res.text()) as Promise<T>;
-}
+// Every request carries it (read-only access to that account's stats).
+if (publicToken) setApiParams({ token: publicToken });
 
 export function query(params: Record<string, string | number | undefined | null>): string {
   const q = new URLSearchParams();
@@ -100,6 +80,8 @@ export type HistoryItem = Info & { track: Track & { full_album: Album | null; fu
 export interface Me {
   id: string;
   username: string;
+  /** The same as username, for the shared shell. */
+  name: string;
   admin: boolean;
   spotifyId: string;
   settings: {

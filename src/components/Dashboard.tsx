@@ -1,17 +1,16 @@
+import { useApi, BarChart, ChevronRight, Music, Table, Upload, ToolbarExtras, useShell } from "@paulbayfield/ui";
 import { useMemo, useState, type ReactNode } from "react";
 import { query as qs, type Summary, type TopItem } from "../lib/api";
 import { useApp } from "../lib/app";
-import { useApi } from "../lib/hooks";
 import { previousRange, rangeParams } from "../lib/range";
 import { useSettings } from "../lib/settings";
 import { Heatmap, Legend, RhythmGrid, TimeChart, TimeTable, bucketize } from "./charts";
-import { BarChart, ChevronRight, Music, Table, Upload } from "./icons";
 import { ArtistNames, MediaList, mmss, trackItem, useMetric } from "./music";
-import { Toolbar } from "./Toolbar";
 
 export function Dashboard() {
   const { t, f } = useSettings();
-  const { query, setQuery, navigate, artistColor, me, range, openSettings, guest } = useApp();
+  const { query, setQuery, navigate, artistColor, me, range, guest } = useApp();
+  const { openSettings } = useShell();
   const allTime = rangeParams(query).range === "all_time";
   const days = allTime ? { to: range.to } : { from: range.from, to: range.to };
   const interval = { start: range.start, end: range.end };
@@ -40,156 +39,154 @@ export function Dashboard() {
 
   return (
     <>
-      <Toolbar title={t("dashboard")} loading={stats.loading} range />
-      <div className="content">
-        <div className="page">
-          {noPlaysEver ? (
-            <div className="card">
-              <div className="empty-state">
-                <Music size={32} />
-                <h2>{t("noPlaysYet")}</h2>
-                <p>{t("noPlaysYetHint")}</p>
-                {!guest && (
-                  <button className="primary-button" onClick={() => openSettings("import")}>
-                    <Upload size={14} />
-                    {t("importHistory")}
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : !s ? (
-            stats.error ? (
-              <div className="card">
-                <p className="error-text">{stats.error}</p>
-                <button className="text-button" onClick={stats.reload}>
-                  {t("retry")}
+      <ToolbarExtras title={t("dashboard")} loading={stats.loading} />
+      <div className="page">
+        {noPlaysEver ? (
+          <div className="card">
+            <div className="empty-state">
+              <Music size={32} />
+              <h2>{t("noPlaysYet")}</h2>
+              <p>{t("noPlaysYetHint")}</p>
+              {!guest && (
+                <button className="primary-button" onClick={() => openSettings("import")}>
+                  <Upload size={14} />
+                  {t("importHistory")}
                 </button>
-              </div>
-            ) : (
-              <>
-                <div className="skeleton" style={{ height: 96 }} />
-                <div className="skeleton" style={{ height: 300 }} />
-              </>
-            )
+              )}
+            </div>
+          </div>
+        ) : !s ? (
+          stats.error ? (
+            <div className="card">
+              <p className="error-text">{stats.error}</p>
+              <button className="text-button" onClick={stats.reload}>
+                {t("retry")}
+              </button>
+            </div>
           ) : (
             <>
-              <Overview summary={s} previous={prev} />
+              <div className="skeleton" style={{ height: 96 }} />
+              <div className="skeleton" style={{ height: 300 }} />
+            </>
+          )
+        ) : (
+          <>
+            <Overview summary={s} previous={prev} />
 
-              <section className="card">
-                <div className="card-head">
-                  <span className="card-title">
-                    {chart?.granularity === "month" ? t("timePerMonth") : chart?.granularity === "week" ? t("timePerWeek") : t("timePerDay")}
-                  </span>
-                  <div className="segmented" role="group">
-                    <button className={!table ? "active" : ""} onClick={() => setTable(false)} title={t("showChart")} aria-label={t("showChart")}>
-                      <BarChart size={14} />
-                    </button>
-                    <button className={table ? "active" : ""} onClick={() => setTable(true)} title={t("showTable")} aria-label={t("showTable")}>
-                      <Table size={14} />
-                    </button>
-                  </div>
+            <section className="card">
+              <div className="card-head">
+                <span className="card-title">
+                  {chart?.granularity === "month" ? t("timePerMonth") : chart?.granularity === "week" ? t("timePerWeek") : t("timePerDay")}
+                </span>
+                <div className="segmented" role="group">
+                  <button className={!table ? "active" : ""} onClick={() => setTable(false)} title={t("showChart")} aria-label={t("showChart")}>
+                    <BarChart size={14} />
+                  </button>
+                  <button className={table ? "active" : ""} onClick={() => setTable(true)} title={t("showTable")} aria-label={t("showTable")}>
+                    <Table size={14} />
+                  </button>
                 </div>
-                {s.top.length > 1 && (
-                  <Legend
-                    items={legendItems(s)}
+              </div>
+              {s.top.length > 1 && (
+                <Legend
+                  items={legendItems(s)}
+                  colorOf={artistColor}
+                  nameOf={nameOf}
+                  onPick={(id) => navigate({ name: "artist", id })}
+                />
+              )}
+              {chart &&
+                (table ? (
+                  <TimeTable buckets={chart.buckets} granularity={chart.granularity} />
+                ) : (
+                  <TimeChart
+                    buckets={chart.buckets}
+                    granularity={chart.granularity}
+                    series={series}
                     colorOf={artistColor}
                     nameOf={nameOf}
-                    onPick={(id) => navigate({ name: "artist", id })}
+                    onPick={(b) => setQuery({ range: undefined, from: b.from, to: b.to })}
+                  />
+                ))}
+            </section>
+
+            <div className="grid">
+              <Panel className="span-6" title={t("topTracks")} onMore={() => navigate({ name: "tracks" })}>
+                {!songs ? (
+                  <div className="skeleton" style={{ height: 200 }} />
+                ) : (
+                  <MediaList
+                    items={songs.map((x) =>
+                      trackItem(x.track, x.album, [x.artist], metric.value(x.count, x.duration_ms), metric.main(x.count, x.duration_ms), metric.extra(x.count, x.duration_ms)),
+                    )}
                   />
                 )}
-                {chart &&
-                  (table ? (
-                    <TimeTable buckets={chart.buckets} granularity={chart.granularity} />
-                  ) : (
-                    <TimeChart
-                      buckets={chart.buckets}
-                      granularity={chart.granularity}
-                      series={series}
-                      colorOf={artistColor}
-                      nameOf={nameOf}
-                      onPick={(b) => setQuery({ range: undefined, from: b.from, to: b.to })}
-                    />
-                  ))}
-              </section>
-
-              <div className="grid">
-                <Panel className="span-6" title={t("topTracks")} onMore={() => navigate({ name: "tracks" })}>
-                  {!songs ? (
-                    <div className="skeleton" style={{ height: 200 }} />
-                  ) : (
-                    <MediaList
-                      items={songs.map((x) =>
-                        trackItem(x.track, x.album, [x.artist], metric.value(x.count, x.duration_ms), metric.main(x.count, x.duration_ms), metric.extra(x.count, x.duration_ms)),
-                      )}
-                    />
-                  )}
-                </Panel>
-                <Panel className="span-6" title={t("topArtists")} onMore={() => navigate({ name: "artists" })}>
-                  {!artists ? (
-                    <div className="skeleton" style={{ height: 200 }} />
-                  ) : (
-                    <MediaList
-                      items={artists.map((x) => ({
-                        id: x.artist.id,
-                        kind: "artist" as const,
-                        title: x.artist.name,
-                        subtitle: t("differentTracksN", { n: x.differents }),
-                        images: x.artist.images,
-                        value: metric.value(x.count, x.duration_ms),
-                        main: metric.main(x.count, x.duration_ms),
-                        extra: f.percent(metric.byTime ? x.duration_ms / x.total_duration_ms : x.count / x.total_count),
-                        color: artistColor(x.artist.id),
-                      }))}
-                    />
-                  )}
-                </Panel>
-                <Panel className="span-6" title={t("topAlbums")} onMore={() => navigate({ name: "albums" })}>
-                  {!albums ? (
-                    <div className="skeleton" style={{ height: 200 }} />
-                  ) : (
-                    <MediaList
-                      items={albums.map((x) => ({
-                        id: x.album.id,
-                        kind: "album" as const,
-                        title: x.album.name,
-                        subtitle: <ArtistNames artists={[x.artist]} />,
-                        images: x.album.images,
-                        value: metric.value(x.count, x.duration_ms),
-                        main: metric.main(x.count, x.duration_ms),
-                        extra: metric.extra(x.count, x.duration_ms),
-                      }))}
-                    />
-                  )}
-                </Panel>
-                <Habits className="span-6" interval={interval} summary={s} />
-              </div>
-
-              {heat && (
-                <section className="card">
-                  <div className="card-head">
-                    <span className="card-title">{t("activity")}</span>
-                    <span className="card-hint">{t("activityHint", { total: f.duration(heat.reduce((sum, d) => sum + d.ms, 0) / 1000) })}</span>
-                  </div>
-                  <Heatmap
-                    days={heat.map((d) => ({ date: d.date, seconds: d.ms / 1000 }))}
-                    weekStart={me.weekStart}
-                    onPick={(day) => setQuery({ range: undefined, from: day, to: day })}
+              </Panel>
+              <Panel className="span-6" title={t("topArtists")} onMore={() => navigate({ name: "artists" })}>
+                {!artists ? (
+                  <div className="skeleton" style={{ height: 200 }} />
+                ) : (
+                  <MediaList
+                    items={artists.map((x) => ({
+                      id: x.artist.id,
+                      kind: "artist" as const,
+                      title: x.artist.name,
+                      subtitle: t("differentTracksN", { n: x.differents }),
+                      images: x.artist.images,
+                      value: metric.value(x.count, x.duration_ms),
+                      main: metric.main(x.count, x.duration_ms),
+                      extra: f.percent(metric.byTime ? x.duration_ms / x.total_duration_ms : x.count / x.total_count),
+                      color: artistColor(x.artist.id),
+                    }))}
                   />
-                </section>
-              )}
+                )}
+              </Panel>
+              <Panel className="span-6" title={t("topAlbums")} onMore={() => navigate({ name: "albums" })}>
+                {!albums ? (
+                  <div className="skeleton" style={{ height: 200 }} />
+                ) : (
+                  <MediaList
+                    items={albums.map((x) => ({
+                      id: x.album.id,
+                      kind: "album" as const,
+                      title: x.album.name,
+                      subtitle: <ArtistNames artists={[x.artist]} />,
+                      images: x.album.images,
+                      value: metric.value(x.count, x.duration_ms),
+                      main: metric.main(x.count, x.duration_ms),
+                      extra: metric.extra(x.count, x.duration_ms),
+                    }))}
+                  />
+                )}
+              </Panel>
+              <Habits className="span-6" interval={interval} summary={s} />
+            </div>
 
-              {rhythm && s.ms > 0 && (
-                <section className="card">
-                  <div className="card-head">
-                    <span className="card-title">{t("rhythm")}</span>
-                    <span className="card-hint">{t("rhythmHint")}</span>
-                  </div>
-                  <RhythmGrid grid={rhythm.map((row) => row.map((ms) => ms / 1000))} weekStart={me.weekStart} />
-                </section>
-              )}
-            </>
-          )}
-        </div>
+            {heat && (
+              <section className="card">
+                <div className="card-head">
+                  <span className="card-title">{t("activity")}</span>
+                  <span className="card-hint">{t("activityHint", { total: f.duration(heat.reduce((sum, d) => sum + d.ms, 0) / 1000) })}</span>
+                </div>
+                <Heatmap
+                  days={heat.map((d) => ({ date: d.date, seconds: d.ms / 1000 }))}
+                  weekStart={me.weekStart}
+                  onPick={(day) => setQuery({ range: undefined, from: day, to: day })}
+                />
+              </section>
+            )}
+
+            {rhythm && s.ms > 0 && (
+              <section className="card">
+                <div className="card-head">
+                  <span className="card-title">{t("rhythm")}</span>
+                  <span className="card-hint">{t("rhythmHint")}</span>
+                </div>
+                <RhythmGrid grid={rhythm.map((row) => row.map((ms) => ms / 1000))} weekStart={me.weekStart} />
+              </section>
+            )}
+          </>
+        )}
       </div>
     </>
   );

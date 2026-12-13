@@ -1,6 +1,5 @@
-import { useApi } from "../../lib/hooks";
+import { useApi, PageHeader, Row } from "@paulbayfield/ui";
 import { useSettings } from "../../lib/settings";
-import { PageHeader, Row } from "./common";
 
 interface Statistics {
   you: {
@@ -42,7 +41,7 @@ export function StatisticsPage() {
     return b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(2)} GB` : b >= 1024 ** 2 ? `${(b / 1024 ** 2).toFixed(1)} MB` : `${Math.round(b / 1024)} KB`;
   };
   const uptime = (s: number) => (s >= 86400 ? t("daysN", { n: Math.floor(s / 86400) }) : s >= 3600 ? `${Math.floor(s / 3600)} h` : `${Math.floor(s / 60)} min`);
-  const when = (d: string | null) => (!d ? "—" : Date.now() - Date.parse(d) < 30 * 86400_000 ? f.relative(d, t) : f.mediumDate(d.slice(0, 10)));
+  const when = (d: string | null) => (!d ? "—" : Date.now() - Date.parse(d) < 30 * 86400_000 ? f.relative(d) : f.mediumDate(d.slice(0, 10)));
 
   if (error) return <p className="error-text">{error}</p>;
   if (!data) return <div className="skeleton" style={{ height: 320 }} />;

@@ -1,11 +1,11 @@
 // "All stats" (YourSpotify's /all page): every chart it had, over the range in the toolbar.
 // Periods are hours, days, weeks or months depending on the range's length.
 
+import { useApi, ToolbarExtras } from "@paulbayfield/ui";
 import { useMemo, useState } from "react";
 import { query as qs, type Album, type Artist, type Track, type TopItem } from "../lib/api";
 import { useApp } from "../lib/app";
 import { palette } from "../lib/colors";
-import { useApi } from "../lib/hooks";
 import { keyOf, periodsOf, splitFor, type Period, type PeriodId, type Split } from "../lib/periods";
 import { useSettings } from "../lib/settings";
 import type { StringKey } from "../lib/i18n";
@@ -14,7 +14,6 @@ import { HourStack, LineChart, PictureBars, ShareChart, type Point } from "./cur
 import { Panel } from "./Dashboard";
 import { MetricSwitch } from "./TopPage";
 import { useMetric } from "./music";
-import { Toolbar } from "./Toolbar";
 
 /** Round steps for durations (seconds), as the dashboard's chart uses. */
 const DURATION_STEPS = [300, 900, 1800, 3600, 7200, 4 * 3600, 6 * 3600, 12 * 3600, 24 * 3600, 48 * 3600, 100 * 3600, 200 * 3600, 500 * 3600, 1000 * 3600];
@@ -83,117 +82,115 @@ export function AllStats() {
 
   return (
     <>
-      <Toolbar title={t("allStats")} loading={loading} range>
+      <ToolbarExtras title={t("allStats")} loading={loading}>
         <MetricSwitch />
-      </Toolbar>
-      <div className="content">
-        <div className="page">
-          <p className="muted small page-intro">{t("allStatsHint", { per: t(per).toLowerCase() })}</p>
-          <div className="grid">
-            <Panel className="span-6" title={t("bestArtists")}>
-              {!best ? (
-                <div className="skeleton" style={{ height: 220 }} />
-              ) : (
-                <PictureBars
-                  items={best.map((x) => ({
-                    id: x.artist.id,
-                    name: x.artist.name,
-                    images: x.artist.images,
-                    value: metric.value(x.count, x.duration_ms),
-                    text: metric.byTime ? f.duration(x.duration_ms / 1000, "short") : f.number(x.count),
-                    color: artistColor(x.artist.id),
-                  }))}
-                  onPick={(id) => navigate({ name: "artist", id })}
-                />
-              )}
-            </Panel>
-            <Panel className="span-6" title={t("listeningOverDay")} hint={t("rhythmHint")}>
-              {!hours ? (
-                <div className="skeleton" style={{ height: 160 }} />
-              ) : (
-                <HourChart values={hourValues} format={(v) => (metric.byTime ? f.duration(v) : t("playsN", { n: f.number(v) }))} />
-              )}
-            </Panel>
+      </ToolbarExtras>
+      <div className="page">
+        <p className="muted small page-intro">{t("allStatsHint", { per: t(per).toLowerCase() })}</p>
+        <div className="grid">
+          <Panel className="span-6" title={t("bestArtists")}>
+            {!best ? (
+              <div className="skeleton" style={{ height: 220 }} />
+            ) : (
+              <PictureBars
+                items={best.map((x) => ({
+                  id: x.artist.id,
+                  name: x.artist.name,
+                  images: x.artist.images,
+                  value: metric.value(x.count, x.duration_ms),
+                  text: metric.byTime ? f.duration(x.duration_ms / 1000, "short") : f.number(x.count),
+                  color: artistColor(x.artist.id),
+                }))}
+                onPick={(id) => navigate({ name: "artist", id })}
+              />
+            )}
+          </Panel>
+          <Panel className="span-6" title={t("listeningOverDay")} hint={t("rhythmHint")}>
+            {!hours ? (
+              <div className="skeleton" style={{ height: 160 }} />
+            ) : (
+              <HourChart values={hourValues} format={(v) => (metric.byTime ? f.duration(v) : t("playsN", { n: f.number(v) }))} />
+            )}
+          </Panel>
 
-            <Panel className="span-6" title={t("artistDistribution")} hint={t(per)}>
-              {!shares ? (
-                <div className="skeleton" style={{ height: 220 }} />
-              ) : (
-                <ShareChart
-                  label={t("artistDistribution")}
-                  buckets={shares}
-                  series={(top ?? []).map((x) => x.artist.id)}
-                  colorOf={artistColor}
-                  nameOf={(id) => names.get(id) ?? id}
-                  height={260}
-                />
-              )}
-            </Panel>
-            <BestOfHour className="span-6" interval={interval} />
+          <Panel className="span-6" title={t("artistDistribution")} hint={t(per)}>
+            {!shares ? (
+              <div className="skeleton" style={{ height: 220 }} />
+            ) : (
+              <ShareChart
+                label={t("artistDistribution")}
+                buckets={shares}
+                series={(top ?? []).map((x) => x.artist.id)}
+                colorOf={artistColor}
+                nameOf={(id) => names.get(id) ?? id}
+                height={260}
+              />
+            )}
+          </Panel>
+          <BestOfHour className="span-6" interval={interval} />
 
-            <Panel className="span-6" title={t("songsListened")} hint={t(per)}>
-              {!songs.data ? (
-                <div className="skeleton" style={{ height: 200 }} />
-              ) : (
-                <LineChart label={t("songsListened")} points={points(songs.data, (r) => r.count)} format={(v) => t("playsN", { n: f.number(Math.round(v)) })} tick={(v) => f.number(v)} />
-              )}
-            </Panel>
-            <Panel className="span-6" title={t("timeListened")} hint={t(per)}>
-              {!time.data ? (
-                <div className="skeleton" style={{ height: 200 }} />
-              ) : (
-                <LineChart
-                  label={t("timeListened")}
-                  points={points(time.data, (r) => r.count / 1000)}
-                  format={(v) => f.duration(v)}
-                  tick={(v, step) => f.axisDuration(v, step)}
-                  steps={DURATION_STEPS}
-                />
-              )}
-            </Panel>
-            <Panel className="span-6" title={t("differentArtistsListened")} hint={t(per)}>
-              {!variety.data ? (
-                <div className="skeleton" style={{ height: 200 }} />
-              ) : (
-                <LineChart label={t("differentArtistsListened")} points={points(variety.data, (r) => r.artists)} format={(v) => t("artistsN", { n: f.number(v) })} tick={(v) => f.number(v)} />
-              )}
-            </Panel>
-            <Panel className="span-6" title={t("differentSongsListened")} hint={t(per)}>
-              {!songs.data ? (
-                <div className="skeleton" style={{ height: 200 }} />
-              ) : (
-                <LineChart label={t("differentSongsListened")} points={points(songs.data, (r) => r.differents)} format={(v) => t("tracksN", { n: f.number(v) })} tick={(v) => f.number(v)} />
-              )}
-            </Panel>
-            <Panel className="span-6" title={t("averageReleaseDate")} hint={t(per)}>
-              {!years.data ? (
-                <div className="skeleton" style={{ height: 200 }} />
-              ) : (
-                <LineChart
-                  label={t("averageReleaseDate")}
-                  points={points(years.data, (r) => r.totalYear, null)}
-                  format={(v) => String(Math.round(v))}
-                  tick={(v) => String(Math.round(v))}
-                  fromZero={false}
-                />
-              )}
-            </Panel>
-            <Panel className="span-6" title={t("averageFeats")} hint={t(per)}>
-              {!feats.data ? (
-                <div className="skeleton" style={{ height: 200 }} />
-              ) : (
-                <LineChart
-                  label={t("averageFeats")}
-                  points={points(feats.data, (r) => r.average, null)}
-                  format={(v) => t("artistsPerTrackN", { n: f.number(Math.round(v * 100) / 100) })}
-                  tick={(v) => f.number(Math.round(v * 100) / 100)}
-                  fromZero={false}
-                />
-              )}
-            </Panel>
-          </div>
-          <p className="muted small">{t("allStatsTimezone", { zone: me.timezone.replace(/_/g, " ") })}</p>
+          <Panel className="span-6" title={t("songsListened")} hint={t(per)}>
+            {!songs.data ? (
+              <div className="skeleton" style={{ height: 200 }} />
+            ) : (
+              <LineChart label={t("songsListened")} points={points(songs.data, (r) => r.count)} format={(v) => t("playsN", { n: f.number(Math.round(v)) })} tick={(v) => f.number(v)} />
+            )}
+          </Panel>
+          <Panel className="span-6" title={t("timeListened")} hint={t(per)}>
+            {!time.data ? (
+              <div className="skeleton" style={{ height: 200 }} />
+            ) : (
+              <LineChart
+                label={t("timeListened")}
+                points={points(time.data, (r) => r.count / 1000)}
+                format={(v) => f.duration(v)}
+                tick={(v, step) => f.axisDuration(v, step)}
+                steps={DURATION_STEPS}
+              />
+            )}
+          </Panel>
+          <Panel className="span-6" title={t("differentArtistsListened")} hint={t(per)}>
+            {!variety.data ? (
+              <div className="skeleton" style={{ height: 200 }} />
+            ) : (
+              <LineChart label={t("differentArtistsListened")} points={points(variety.data, (r) => r.artists)} format={(v) => t("artistsN", { n: f.number(v) })} tick={(v) => f.number(v)} />
+            )}
+          </Panel>
+          <Panel className="span-6" title={t("differentSongsListened")} hint={t(per)}>
+            {!songs.data ? (
+              <div className="skeleton" style={{ height: 200 }} />
+            ) : (
+              <LineChart label={t("differentSongsListened")} points={points(songs.data, (r) => r.differents)} format={(v) => t("tracksN", { n: f.number(v) })} tick={(v) => f.number(v)} />
+            )}
+          </Panel>
+          <Panel className="span-6" title={t("averageReleaseDate")} hint={t(per)}>
+            {!years.data ? (
+              <div className="skeleton" style={{ height: 200 }} />
+            ) : (
+              <LineChart
+                label={t("averageReleaseDate")}
+                points={points(years.data, (r) => r.totalYear, null)}
+                format={(v) => String(Math.round(v))}
+                tick={(v) => String(Math.round(v))}
+                fromZero={false}
+              />
+            )}
+          </Panel>
+          <Panel className="span-6" title={t("averageFeats")} hint={t(per)}>
+            {!feats.data ? (
+              <div className="skeleton" style={{ height: 200 }} />
+            ) : (
+              <LineChart
+                label={t("averageFeats")}
+                points={points(feats.data, (r) => r.average, null)}
+                format={(v) => t("artistsPerTrackN", { n: f.number(Math.round(v * 100) / 100) })}
+                tick={(v) => f.number(Math.round(v * 100) / 100)}
+                fromZero={false}
+              />
+            )}
+          </Panel>
         </div>
+        <p className="muted small">{t("allStatsTimezone", { zone: me.timezone.replace(/_/g, " ") })}</p>
       </div>
     </>
   );
@@ -207,11 +204,10 @@ function BestOfHour({ className, interval }: { className: string; interval: stri
   const { navigate } = useApp();
   const settings = useSettings();
   const [kind, setKind] = useState<Kind>("artists");
-  const req = useApi<{ hour: number; total: number; items: { itemId: string; total: number }[]; full_items: Record<string, Artist | Album | Track> }[]>(
-    `/spotify/top/hour-repartition/${kind}${interval}`,
-  );
+  const path = `/spotify/top/hour-repartition/${kind}${interval}`;
+  const req = useApi<{ hour: number; total: number; items: { itemId: string; total: number }[]; full_items: Record<string, Artist | Album | Track> }[]>(path);
   // The previous tab's items stay on hand while the next load: not this tab's kind.
-  const data = req.fresh ? req.data : undefined;
+  const data = req.for === path ? req.data : undefined;
 
   const { hours, colorOf } = useMemo(() => {
     if (!data) return { hours: [], colorOf: () => "var(--text-faint)" };

@@ -1,11 +1,10 @@
 // "Save as a playlist": a new playlist, or added to one of yours (YourSpotify's /spotify/playlist/create).
 
+import { useApi, Dialog, useToast } from "@paulbayfield/ui";
 import { useState } from "react";
 import { api, type Playlist } from "../lib/api";
 import type { PlaylistSource } from "../lib/app";
-import { useApi } from "../lib/hooks";
 import { useSettings } from "../lib/settings";
-import { Dialog, useToast } from "./common";
 
 export function PlaylistDialog({ source, name: initialName, onClose }: { source: PlaylistSource; name?: string; onClose: () => void }) {
   const { t } = useSettings();

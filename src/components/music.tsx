@@ -1,10 +1,10 @@
 // Covers, links and lists of tracks, artists and albums.
 
+import { Disc, Mic, Music, Play } from "@paulbayfield/ui";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { imageOf, type Album, type Artist, type Image, type Track } from "../lib/api";
 import { useApp } from "../lib/app";
 import { useSettings } from "../lib/settings";
-import { Disc, Mic, Music, Play } from "./icons";
 
 /** A cover or a picture; a neutral tile with an icon when Spotify has none. */
 export function Cover({ images, size = 40, round, kind = "track" }: { images: Image[] | undefined; size?: number; round?: boolean; kind?: "track" | "album" | "artist" }) {

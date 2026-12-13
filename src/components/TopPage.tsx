@@ -1,15 +1,12 @@
 // Top songs, artists or albums of the range (YourSpotify's /spotify/top/*), 30 at a time.
 
+import { invalidate, useToast, ListMusic, Play, ToolbarExtras } from "@paulbayfield/ui";
 import { useEffect, useState } from "react";
 import { api, query as qs, type TopItem } from "../lib/api";
 import { useApp } from "../lib/app";
-import { invalidate } from "../lib/hooks";
 import { useSettings } from "../lib/settings";
 import type { StringKey } from "../lib/i18n";
-import { useToast } from "./common";
-import { ListMusic, Play } from "./icons";
 import { ArtistNames, Cover } from "./music";
-import { Toolbar } from "./Toolbar";
 
 const PAGE = 30;
 type Kind = "tracks" | "artists" | "albums";
@@ -51,7 +48,7 @@ export function TopPage({ kind }: { kind: Kind }) {
 
   return (
     <>
-      <Toolbar title={t(TITLE[kind])} loading={busy} range>
+      <ToolbarExtras title={t(TITLE[kind])} loading={busy}>
         <MetricSwitch />
         {kind === "tracks" && !guest && (
           <button
@@ -63,93 +60,91 @@ export function TopPage({ kind }: { kind: Kind }) {
             <ListMusic />
           </button>
         )}
-      </Toolbar>
-      <div className="content">
-        <div className="page">
-          {error && <p className="error-text">{error}</p>}
-          {!items ? (
-            <div className="skeleton" style={{ height: 420 }} />
-          ) : items.length === 0 ? (
-            <div className="empty-state">
-              <p>{t("noData")}</p>
-            </div>
-          ) : (
-            <table className="project-table top-table">
-              <thead>
-                <tr>
-                  <th className="num rank-col">#</th>
-                  <th>{t(kind === "tracks" ? "track" : kind === "artists" ? "artist" : "album")}</th>
-                  <th className="num">{t("plays")}</th>
-                  <th className="num hide-mobile">{t("time")}</th>
-                  <th className="share-col hide-mobile">{t("share")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((x, i) => {
-                  const target =
-                    kind === "tracks" ? ({ name: "track", id: x.track.id } as const) : kind === "artists" ? ({ name: "artist", id: x.artist.id } as const) : ({ name: "album", id: x.album.id } as const);
-                  const value = byTime ? x.duration_ms : x.count;
-                  return (
-                    <tr key={x._id} onClick={() => navigate(target)}>
-                      <td className="num muted rank-col">{i + 1}</td>
-                      <td>
-                        <span className="media-cell">
-                          <span className="media-cover">
-                            <Cover images={kind === "artists" ? x.artist.images : x.album.images} size={40} round={kind === "artists"} kind={kind === "tracks" ? "track" : kind === "artists" ? "artist" : "album"} />
-                            {kind === "tracks" && !guest && (
-                              <button
-                                className="media-play"
-                                title={t("playOnSpotify")}
-                                aria-label={t("playOnSpotify")}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  play(x.track.id);
-                                }}
-                              >
-                                <Play size={14} />
-                              </button>
+      </ToolbarExtras>
+      <div className="page">
+        {error && <p className="error-text">{error}</p>}
+        {!items ? (
+          <div className="skeleton" style={{ height: 420 }} />
+        ) : items.length === 0 ? (
+          <div className="empty-state">
+            <p>{t("noData")}</p>
+          </div>
+        ) : (
+          <table className="project-table top-table">
+            <thead>
+              <tr>
+                <th className="num rank-col">#</th>
+                <th>{t(kind === "tracks" ? "track" : kind === "artists" ? "artist" : "album")}</th>
+                <th className="num">{t("plays")}</th>
+                <th className="num hide-mobile">{t("time")}</th>
+                <th className="share-col hide-mobile">{t("share")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((x, i) => {
+                const target =
+                  kind === "tracks" ? ({ name: "track", id: x.track.id } as const) : kind === "artists" ? ({ name: "artist", id: x.artist.id } as const) : ({ name: "album", id: x.album.id } as const);
+                const value = byTime ? x.duration_ms : x.count;
+                return (
+                  <tr key={x._id} onClick={() => navigate(target)}>
+                    <td className="num muted rank-col">{i + 1}</td>
+                    <td>
+                      <span className="media-cell">
+                        <span className="media-cover">
+                          <Cover images={kind === "artists" ? x.artist.images : x.album.images} size={40} round={kind === "artists"} kind={kind === "tracks" ? "track" : kind === "artists" ? "artist" : "album"} />
+                          {kind === "tracks" && !guest && (
+                            <button
+                              className="media-play"
+                              title={t("playOnSpotify")}
+                              aria-label={t("playOnSpotify")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                play(x.track.id);
+                              }}
+                            >
+                              <Play size={14} />
+                            </button>
+                          )}
+                        </span>
+                        <span className="media-text">
+                          <span className="media-title">{kind === "tracks" ? x.track.name : kind === "artists" ? x.artist.name : x.album.name}</span>
+                          <span className="media-subtitle">
+                            {kind === "artists" ? (
+                              t("differentTracksN", { n: x.differents })
+                            ) : (
+                              <>
+                                <ArtistNames artists={[x.artist]} />
+                                {kind === "tracks" && ` · ${x.album.name}`}
+                              </>
                             )}
                           </span>
-                          <span className="media-text">
-                            <span className="media-title">{kind === "tracks" ? x.track.name : kind === "artists" ? x.artist.name : x.album.name}</span>
-                            <span className="media-subtitle">
-                              {kind === "artists" ? (
-                                t("differentTracksN", { n: x.differents })
-                              ) : (
-                                <>
-                                  <ArtistNames artists={[x.artist]} />
-                                  {kind === "tracks" && ` · ${x.album.name}`}
-                                </>
-                              )}
-                            </span>
-                          </span>
                         </span>
-                      </td>
-                      <td className="num">{f.number(x.count)}</td>
-                      <td className="num muted hide-mobile">{f.duration(x.duration_ms / 1000)}</td>
-                      <td className="share-col hide-mobile">
-                        <span className="share-cell">
-                          <span className="breakdown-track">
-                            <span
-                              className="breakdown-fill"
-                              style={{ width: `${(value / max) * 100}%`, display: "block", ["--c" as string]: kind === "artists" ? artistColor(x.artist.id) : "var(--seq)" }}
-                            />
-                          </span>
-                          <span className="muted tabular">{f.percent(total ? value / total : 0)}</span>
+                      </span>
+                    </td>
+                    <td className="num">{f.number(x.count)}</td>
+                    <td className="num muted hide-mobile">{f.duration(x.duration_ms / 1000)}</td>
+                    <td className="share-col hide-mobile">
+                      <span className="share-cell">
+                        <span className="breakdown-track">
+                          <span
+                            className="breakdown-fill"
+                            style={{ width: `${(value / max) * 100}%`, display: "block", ["--c" as string]: kind === "artists" ? artistColor(x.artist.id) : "var(--seq)" }}
+                          />
                         </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-          {items && !done && (
-            <button className="text-button load-more" disabled={busy} onClick={() => void load(items.length)}>
-              {busy ? t("loading") : t("loadMore")}
-            </button>
-          )}
-        </div>
+                        <span className="muted tabular">{f.percent(total ? value / total : 0)}</span>
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+        {items && !done && (
+          <button className="text-button load-more" disabled={busy} onClick={() => void load(items.length)}>
+            {busy ? t("loading") : t("loadMore")}
+          </button>
+        )}
       </div>
     </>
   );

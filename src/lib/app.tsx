@@ -4,19 +4,6 @@ import { createContext, useContext } from "react";
 import type { Me, ServerInfo } from "./api";
 import type { Route } from "./router";
 
-export type SettingsPage =
-  | "profile"
-  | "preferences"
-  | "security"
-  | "spotify"
-  | "import"
-  | "blacklist"
-  | "sharing"
-  | "data"
-  | "statistics"
-  | "shortcuts"
-  | "users"
-  | "about";
 
 /** What a playlist is made from (YourSpotify's /spotify/playlist/create bodies). */
 export type PlaylistSource =
@@ -39,14 +26,6 @@ export interface AppContextValue {
   range: { start: string; end: string; from: string; to: string };
   /** A colour for each of the range's top artists. */
   artistColor: (id: string) => string;
-  openSettings: (page?: SettingsPage) => void;
-  signOut: () => void;
-  sidebarVisible: boolean;
-  toggleSidebar: () => void;
-  /** The recently played panel on the right. */
-  panelVisible: boolean;
-  togglePanel: () => void;
-  openSearch: () => void;
   /** Plays a track on the user's active Spotify device. */
   play: (trackId: string) => void;
   /** Opens the "save as a playlist" dialog. */

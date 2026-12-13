@@ -1,12 +1,12 @@
+import type { Translate as SharedTranslate, UiStringKey } from "@paulbayfield/ui";
+import type { useSettings } from "./settings";
+
 // UI strings (English / French) and number, date and duration formats.
 
 const en = {
   appName: "Music",
   signInTagline: "Your Spotify listening history: top songs, artists and albums, habits and sessions.",
   signInWithSpotify: "Sign in with Spotify",
-  devSignIn: "Development sign-in",
-  signIn: "Sign in",
-  signOut: "Sign out",
   publicLinkInvalid: "This public link doesn't work anymore.",
   publicViewOf: "{name}'s public stats",
   publicViewBanner: "You're looking at {name}'s stats through a public link.",
@@ -16,19 +16,13 @@ const en = {
   topArtists: "Top artists",
   topAlbums: "Top albums",
   history: "History",
-  sessions: "Listening sessions",
+  listeningSessions: "Listening sessions",
   affinity: "Affinity",
   recentArtists: "Your artists lately",
-  settings: "Settings",
-  search: "Search",
-  toggleSidebar: "Toggle sidebar",
   togglePanel: "Toggle recently played",
   recentlyPlayed: "Recently played",
-  refresh: "Refresh",
-  pages: "Pages",
   searchPlaceholder: "Search artists, songs, albums, settings…",
   searchMore: "Type at least 3 characters to search the catalog",
-  noResults: "No results",
   seeAll: "See all",
   previous: "Previous",
   next: "Next",
@@ -91,9 +85,7 @@ const en = {
   noPlays: "Nothing played yet.",
   noPlaysYet: "No plays yet",
   noPlaysYetHint: "Your plays show up here a few minutes after you listen on Spotify. To see your whole history, import your Spotify data.",
-  loading: "Loading…",
   loadMore: "Load more",
-  retry: "Retry",
   notFound: "Not found.",
   habits: "Habits",
   averageReleaseYear: "Average release year",
@@ -161,13 +153,8 @@ const en = {
   playlistCreated: "Playlist created on Spotify",
   playlistUpdated: "Songs added to the playlist",
   add: "Add",
-  create: "Create",
   // Settings
-  profile: "Profile",
-  profileHint: "Your account on this server.",
-  nameLabel: "Name",
   nameHint: "Shown to the other users (affinity).",
-  emailLabel: "Email",
   emailHint: "From your Spotify account.",
   timezone: "Time zone",
   timezoneHint: "Days and hours are counted in this zone.",
@@ -175,48 +162,17 @@ const en = {
   weekStart: "Week starts on",
   monday: "Monday",
   sunday: "Sunday",
-  deleteAccount: "Delete account",
   deleteAccountHint: "Deletes your account and your whole listening history from this server. Spotify isn't affected.",
-  preferences: "Preferences",
-  preferencesHint: "How the app looks on this device.",
-  appearance: "Appearance",
-  themeSystem: "System",
-  themeLight: "Light",
-  themeDark: "Dark",
-  themeRosepine: "Rosé Pine",
-  themeRosepineDawn: "Rosé Pine Dawn",
-  manageThemes: "Create and edit themes",
-  manageThemesHint: "Your own themes are made on prefs.bayfield.dev and show up in every app.",
-  languageLabel: "Language",
-  automatic: "Automatic",
   durationFormat: "Durations",
   durationLong: "2 h 30 min",
   durationShort: "2:30",
   durationDecimal: "2.5 h",
   timeFormat: "Time format",
-  prefsTitle: "Shared with my other apps",
   prefsLabel: "Theme, language, time format and durations",
-  prefsHint: "Follow what you choose in any bayfield.dev app, here and on your other devices.",
-  prefsConnected: "Synced with prefs.bayfield.dev as {email}.",
-  prefsApprove: "Approve it in the browser that just opened, then come back here.",
-  prefsOffline: "prefs.bayfield.dev can't be reached right now: changes will be sent later.",
-  prefsConnect: "Connect",
-  prefsDisconnect: "Disconnect",
   statsSection: "Stats",
   elementsPerPeriod: "Items per period",
   elementsPerPeriodHint: "How many artists or songs the per-period charts of the API keep",
-  security: "Devices",
-  securityHint: "Where you're signed in.",
   sessions_devices: "Signed-in devices",
-  thisDevice: "This device",
-  lastActiveAt: "Active {when}",
-  signOutDevice: "Sign out",
-  sessionsProtected: "A session opened less than 72 hours ago can't sign out older ones. Use one of your older devices, or try again later.",
-  sessionDuration: "Stay signed in on this device",
-  sessionDurationHint: "How long without activity before signing in again, up to {days} days after signing in. Pick a short duration on a shared computer.",
-  sessionDay: "{count} day",
-  sessionDays: "{count} days",
-  signOutOthers: "Sign out everywhere else",
   spotify: "Spotify",
   spotifyHint: "Your recently played songs are collected every {minutes} min. Spotify only remembers your last 50 plays, so keep this connected.",
   spotifyAccount: "Spotify account",
@@ -264,7 +220,6 @@ const en = {
   newLinkHint: "The old link stops working.",
   publicLinkCreated: "Public link ready",
   publicLinkRemoved: "Public link turned off",
-  data: "Data",
   dataHint: "Your listening history is yours.",
   exportHistory: "Export your history",
   exportHint: "Every play, with the song, artist and album.",
@@ -283,16 +238,11 @@ const en = {
   runtime: "Runtime",
   upFor: "Up for {time}",
   daysN: "{n} days",
-  shortcuts: "Shortcuts",
-  scSearch: "Search",
   scToday: "Today",
   scNav: "Previous / next period",
   scRanges: "This week / month / year, all time",
   scLastDays: "Last 7 / 30 days, 12 months",
-  scSidebar: "Toggle sidebar",
   scPanel: "Toggle recently played",
-  scClose: "Close / cancel",
-  users: "Users",
   usersHint: "Everyone on this server. They sign in with their Spotify account.",
   allowRegistrations: "New users",
   allowRegistrationsHint: "Anyone with access to your Spotify app can sign up.",
@@ -307,24 +257,7 @@ const en = {
   lastPlay: "last play {when}",
   lastSeen: "seen {when}",
   neverSeen: "never signed in here",
-  about: "About",
   aboutText: "Your Spotify listening history, self-hosted. Compatible with YourSpotify's API.",
-  version: "Version {version}",
-  updates: "Updates",
-  updateShort: "Update",
-  checkForUpdates: "Check for updates",
-  checkingUpdates: "Checking…",
-  updateAvailable: "Version {version} is out.",
-  updateHowTo: "Pull the new image to update.",
-  updateCheckFailed: "Couldn't check for updates.",
-  updateCheckOff: "Update checks are turned off on this server.",
-  upToDate: "You're up to date.",
-  noReleases: "No release yet.",
-  lastChecked: "checked {when}",
-  whatsNew: "What's new",
-  allVersions: "All versions",
-  releaseNotes: "Release notes",
-  sourceCode: "Source code",
   allStats: "All stats",
   allStatsHint: "Every chart over the range above, {per}.",
   allStatsTimezone: "Hours and days in your time zone ({zone}).",
@@ -353,21 +286,8 @@ const en = {
   streakKeepGoing: "Listen today to keep it going",
   streakHint: "Days in a row with music",
   oneDay: "1 day",
-  pageFailed: "This page ran into a problem.",
   tabStats: "Stats",
   // Common
-  save: "Save",
-  saved: "Saved",
-  cancel: "Cancel",
-  close: "Close",
-  delete: "Delete",
-  copy: "Copy",
-  copied: "Copied",
-  typeToConfirm: "Type {word} to confirm",
-  justNow: "just now",
-  minutesAgo: "{n} min ago",
-  hoursAgo: "{n} h ago",
-  daysAgo: "{n} days ago",
 };
 
 export type StringKey = keyof typeof en;
@@ -376,9 +296,6 @@ const fr: Record<StringKey, string> = {
   appName: "Music",
   signInTagline: "Votre historique d'écoute Spotify : meilleurs titres, artistes et albums, habitudes et sessions.",
   signInWithSpotify: "Se connecter avec Spotify",
-  devSignIn: "Connexion de développement",
-  signIn: "Se connecter",
-  signOut: "Se déconnecter",
   publicLinkInvalid: "Ce lien public ne fonctionne plus.",
   publicViewOf: "Statistiques publiques de {name}",
   publicViewBanner: "Vous consultez les statistiques de {name} via un lien public.",
@@ -387,19 +304,13 @@ const fr: Record<StringKey, string> = {
   topArtists: "Meilleurs artistes",
   topAlbums: "Meilleurs albums",
   history: "Historique",
-  sessions: "Sessions d'écoute",
+  listeningSessions: "Sessions d'écoute",
   affinity: "Affinité",
   recentArtists: "Vos artistes du moment",
-  settings: "Réglages",
-  search: "Rechercher",
-  toggleSidebar: "Afficher / masquer la barre latérale",
   togglePanel: "Afficher / masquer les écoutes récentes",
   recentlyPlayed: "Écoutés récemment",
-  refresh: "Actualiser",
-  pages: "Pages",
   searchPlaceholder: "Rechercher des artistes, titres, albums, réglages…",
   searchMore: "Tapez au moins 3 caractères pour chercher dans le catalogue",
-  noResults: "Aucun résultat",
   seeAll: "Tout voir",
   previous: "Précédent",
   next: "Suivant",
@@ -459,9 +370,7 @@ const fr: Record<StringKey, string> = {
   noPlays: "Rien d'écouté pour l'instant.",
   noPlaysYet: "Pas encore d'écoutes",
   noPlaysYetHint: "Vos écoutes apparaissent ici quelques minutes après les avoir faites sur Spotify. Pour voir tout votre historique, importez vos données Spotify.",
-  loading: "Chargement…",
   loadMore: "Charger plus",
-  retry: "Réessayer",
   notFound: "Introuvable.",
   habits: "Habitudes",
   averageReleaseYear: "Année de sortie moyenne",
@@ -525,12 +434,7 @@ const fr: Record<StringKey, string> = {
   playlistCreated: "Playlist créée sur Spotify",
   playlistUpdated: "Titres ajoutés à la playlist",
   add: "Ajouter",
-  create: "Créer",
-  profile: "Profil",
-  profileHint: "Votre compte sur ce serveur.",
-  nameLabel: "Nom",
   nameHint: "Visible des autres utilisateurs (affinité).",
-  emailLabel: "E-mail",
   emailHint: "Celui de votre compte Spotify.",
   timezone: "Fuseau horaire",
   timezoneHint: "Les jours et les heures sont comptés dans ce fuseau.",
@@ -538,48 +442,17 @@ const fr: Record<StringKey, string> = {
   weekStart: "La semaine commence le",
   monday: "Lundi",
   sunday: "Dimanche",
-  deleteAccount: "Supprimer le compte",
   deleteAccountHint: "Supprime votre compte et tout votre historique d'écoute de ce serveur. Spotify n'est pas touché.",
-  preferences: "Préférences",
-  preferencesHint: "L'apparence de l'application sur cet appareil.",
-  appearance: "Apparence",
-  themeSystem: "Système",
-  themeLight: "Clair",
-  themeDark: "Sombre",
-  themeRosepine: "Rosé Pine",
-  themeRosepineDawn: "Rosé Pine Dawn",
-  manageThemes: "Créer et modifier des thèmes",
-  manageThemesHint: "Vos propres thèmes se créent sur prefs.bayfield.dev et apparaissent dans toutes les applications.",
-  languageLabel: "Langue",
-  automatic: "Automatique",
   durationFormat: "Durées",
   durationLong: "2 h 30 min",
   durationShort: "2:30",
   durationDecimal: "2,5 h",
   timeFormat: "Format de l'heure",
-  prefsTitle: "Partagé avec mes autres applications",
   prefsLabel: "Thème, langue, format de l'heure et durées",
-  prefsHint: "Suivre ce que vous choisissez dans n'importe quelle application bayfield.dev, ici et sur vos autres appareils.",
-  prefsConnected: "Synchronisé avec prefs.bayfield.dev en tant que {email}.",
-  prefsApprove: "Validez dans le navigateur qui vient de s'ouvrir, puis revenez ici.",
-  prefsOffline: "prefs.bayfield.dev est injoignable pour l'instant : les changements seront envoyés plus tard.",
-  prefsConnect: "Connecter",
-  prefsDisconnect: "Déconnecter",
   statsSection: "Statistiques",
   elementsPerPeriod: "Éléments par période",
   elementsPerPeriodHint: "Combien d'artistes ou de titres gardent les graphiques par période de l'API",
-  security: "Appareils",
-  securityHint: "Là où vous êtes connecté.",
   sessions_devices: "Appareils connectés",
-  thisDevice: "Cet appareil",
-  lastActiveAt: "Actif {when}",
-  signOutDevice: "Déconnecter",
-  sessionsProtected: "Une session ouverte depuis moins de 72 heures ne peut pas déconnecter les plus anciennes. Utilisez l'un de vos appareils plus anciens, ou réessayez plus tard.",
-  sessionDuration: "Rester connecté sur cet appareil",
-  sessionDurationHint: "Durée sans activité avant de devoir se reconnecter, dans la limite de {days} jours après la connexion. Choisissez une durée courte sur un ordinateur partagé.",
-  sessionDay: "{count} jour",
-  sessionDays: "{count} jours",
-  signOutOthers: "Déconnecter partout ailleurs",
   spotify: "Spotify",
   spotifyHint: "Vos écoutes récentes sont récupérées toutes les {minutes} min. Spotify ne garde que vos 50 dernières écoutes : restez connecté.",
   spotifyAccount: "Compte Spotify",
@@ -627,7 +500,6 @@ const fr: Record<StringKey, string> = {
   newLinkHint: "L'ancien lien cesse de fonctionner.",
   publicLinkCreated: "Lien public prêt",
   publicLinkRemoved: "Lien public désactivé",
-  data: "Données",
   dataHint: "Votre historique d'écoute vous appartient.",
   exportHistory: "Exporter votre historique",
   exportHint: "Chaque écoute, avec le titre, l'artiste et l'album.",
@@ -646,16 +518,11 @@ const fr: Record<StringKey, string> = {
   runtime: "Exécution",
   upFor: "En ligne depuis {time}",
   daysN: "{n} jours",
-  shortcuts: "Raccourcis",
-  scSearch: "Rechercher",
   scToday: "Aujourd'hui",
   scNav: "Période précédente / suivante",
   scRanges: "Cette semaine / ce mois / cette année, depuis le début",
   scLastDays: "7 / 30 derniers jours, 12 mois",
-  scSidebar: "Afficher/masquer la barre latérale",
   scPanel: "Afficher/masquer les écoutes récentes",
-  scClose: "Fermer / annuler",
-  users: "Utilisateurs",
   usersHint: "Tout le monde sur ce serveur. Chacun se connecte avec son compte Spotify.",
   allowRegistrations: "Nouveaux utilisateurs",
   allowRegistrationsHint: "Toute personne ayant accès à votre application Spotify peut s'inscrire.",
@@ -670,24 +537,7 @@ const fr: Record<StringKey, string> = {
   lastPlay: "dernière écoute {when}",
   lastSeen: "vu {when}",
   neverSeen: "jamais connecté ici",
-  about: "À propos",
   aboutText: "Votre historique d'écoute Spotify, auto-hébergé. Compatible avec l'API de YourSpotify.",
-  version: "Version {version}",
-  updates: "Mises à jour",
-  updateShort: "Mise à jour",
-  checkForUpdates: "Rechercher des mises à jour",
-  checkingUpdates: "Recherche…",
-  updateAvailable: "La version {version} est sortie.",
-  updateHowTo: "Récupérez la nouvelle image pour mettre à jour.",
-  updateCheckFailed: "Impossible de rechercher les mises à jour.",
-  updateCheckOff: "La recherche de mises à jour est désactivée sur ce serveur.",
-  upToDate: "Vous êtes à jour.",
-  noReleases: "Aucune version publiée.",
-  lastChecked: "vérifié {when}",
-  whatsNew: "Nouveautés",
-  allVersions: "Toutes les versions",
-  releaseNotes: "Notes de version",
-  sourceCode: "Code source",
   allStats: "Toutes les stats",
   allStatsHint: "Tous les graphiques sur la période choisie, {per}.",
   allStatsTimezone: "Heures et jours dans votre fuseau horaire ({zone}).",
@@ -716,99 +566,14 @@ const fr: Record<StringKey, string> = {
   streakKeepGoing: "Écoutez aujourd'hui pour la prolonger",
   streakHint: "Jours d'affilée avec de la musique",
   oneDay: "1 jour",
-  pageFailed: "Cette page a rencontré un problème.",
   tabStats: "Stats",
-  save: "Enregistrer",
-  saved: "Enregistré",
-  cancel: "Annuler",
-  close: "Fermer",
-  delete: "Supprimer",
-  copy: "Copier",
-  copied: "Copié",
-  typeToConfirm: "Tapez {word} pour confirmer",
-  justNow: "à l'instant",
-  minutesAgo: "il y a {n} min",
-  hoursAgo: "il y a {n} h",
-  daysAgo: "il y a {n} jours",
 };
 
-export type Lang = "en" | "fr";
-export type Translate = (key: StringKey, vars?: Record<string, string | number>) => string;
+export type { Lang } from "@paulbayfield/ui";
+/** A string of Music's or a shared one. */
+export type AnyKey = StringKey | UiStringKey;
+export type Translate = SharedTranslate<AnyKey>;
+export type Formats = ReturnType<typeof useSettings>["f"];
+export type { DurationStyle } from "./formats";
 
-export function resolveLang(setting: "auto" | Lang): Lang {
-  if (setting !== "auto") return setting;
-  return navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
-}
-
-export function makeT(lang: Lang): Translate {
-  const strings = lang === "fr" ? fr : en;
-  return (key, vars) => strings[key].replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
-}
-
-export type DurationStyle = "long" | "short" | "decimal";
-export type Formats = ReturnType<typeof makeFormats>;
-
-export function makeFormats(lang: Lang, timeFormat: "auto" | "24h" | "12h", durationStyle: DurationStyle) {
-  const locale = lang === "fr" ? "fr-FR" : navigator.language.toLowerCase().startsWith("en") ? navigator.language : "en-GB";
-  const hour12 =
-    timeFormat === "auto" ? (new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hour12 ?? false) : timeFormat === "12h";
-  // Dates arrive as "YYYY-MM-DD" (the user's local day); format them at noon UTC so no zone shifts the day.
-  const asDate = (day: string) => new Date(`${day}T12:00:00Z`);
-  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...o, timeZone: "UTC" });
-  const shortDate = fmt({ day: "numeric", month: "short" });
-  const longDate = fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const mediumDate = fmt({ day: "numeric", month: "short", year: "numeric" });
-  const weekdayShort = fmt({ weekday: "short" });
-  const weekdayLong = fmt({ weekday: "long" });
-  const monthShort = fmt({ month: "short" });
-  const monthYear = fmt({ month: "short", year: "numeric" });
-  const monthYearLong = fmt({ month: "long", year: "numeric" });
-  const number = new Intl.NumberFormat(locale);
-  const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-  const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
-  const hourOnly = new Intl.DateTimeFormat(locale, { hour: "numeric", hour12, timeZone: "UTC" });
-
-  /** "2 h 30 min", "2:30" or "2.5 h", following the user's preference. */
-  function duration(seconds: number, style: DurationStyle = durationStyle): string {
-    const s = Math.max(0, seconds);
-    if (style === "decimal") return `${decimal.format(s / 3600)} h`;
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    if (style === "short") return `${h}:${String(m).padStart(2, "0")}`;
-    if (h === 0) return m === 0 && s > 0 ? "< 1 min" : `${m} min`;
-    return m ? `${number.format(h)} h ${m} min` : `${number.format(h)} h`;
-  }
-
-  return {
-    locale,
-    hour12,
-    duration,
-    /** Axis labels: whole hours ("3 h") or minutes for short spans. */
-    axisDuration(seconds: number, step: number): string {
-      if (step < 3600) return `${Math.round(seconds / 60)} min`;
-      return `${number.format(Math.round(seconds / 3600))} h`;
-    },
-    number: (n: number) => number.format(n),
-    percent: (n: number) => percent.format(n),
-    shortDate: (day: string) => shortDate.format(asDate(day)),
-    mediumDate: (day: string) => mediumDate.format(asDate(day)),
-    longDate: (day: string) => longDate.format(asDate(day)),
-    weekdayShort: (day: string) => weekdayShort.format(asDate(day)),
-    weekdayLong: (day: string) => weekdayLong.format(asDate(day)),
-    monthShort: (day: string) => monthShort.format(asDate(day)),
-    monthYear: (day: string) => monthYear.format(asDate(day)),
-    monthYearLong: (day: string) => monthYearLong.format(asDate(day)),
-    /** Two-letter weekday for month grids ("lu", "Mo"), as in Calendar. */
-    weekdayMini: (day: string) => weekdayShort.format(asDate(day)).replace(".", "").slice(0, 2),
-    hour: (h: number) => hourOnly.format(new Date(Date.UTC(2000, 0, 1, h))),
-    /** "5 min ago", "3 days ago" (timestamps, not days). */
-    relative(t: string | Date, tr: Translate): string {
-      const diff = (Date.now() - new Date(t).getTime()) / 1000;
-      if (diff < 60) return tr("justNow");
-      if (diff < 3600) return tr("minutesAgo", { n: Math.floor(diff / 60) });
-      if (diff < 86400) return tr("hoursAgo", { n: Math.floor(diff / 3600) });
-      if (diff < 30 * 86400) return tr("daysAgo", { n: Math.floor(diff / 86400) });
-      return mediumDate.format(new Date(t));
-    },
-  };
-}
+export const strings = { en, fr };

@@ -1,12 +1,12 @@
 // The tab bar at the bottom of the screen on phones: the main pages within thumb's reach.
 // The sidebar (☰ in the toolbar) still has everything else. Hidden from tablet width up.
 
+import { BarChart, History, Home, Mic, Music } from "@paulbayfield/ui";
 import type { ReactNode } from "react";
 import { useApp } from "../lib/app";
 import type { Route } from "../lib/router";
 import { useSettings } from "../lib/settings";
 import type { StringKey } from "../lib/i18n";
-import { BarChart, History, Home, Mic, Music } from "./icons";
 
 const TABS: { route: Route; label: StringKey; icon: ReactNode }[] = [
   { route: { name: "dashboard" }, label: "tabHome", icon: <Home size={20} /> },

@@ -1,17 +1,14 @@
 // An artist's, an album's or a track's page: what you listened to of it, and when.
 // Built on YourSpotify's /artist/:id/stats, /album/:id/stats and /track/:id/stats.
 
+import { invalidate, useApi, Dropdown, useToast, Ban, ExternalLink, ListMusic, MoreHorizontal, Play, ToolbarExtras } from "@paulbayfield/ui";
 import { useMemo, useState, type ReactNode } from "react";
 import { api, type Album, type Artist, type Info, type Rank, type Track, type TrackWithAlbum } from "../lib/api";
 import { useApp } from "../lib/app";
-import { invalidate, useApi } from "../lib/hooks";
 import { useSettings } from "../lib/settings";
 import { HourChart, TimeChart, type Bucket } from "./charts";
-import { Dropdown, useToast } from "./common";
-import { Ban, ExternalLink, ListMusic, MoreHorizontal, Play } from "./icons";
 import { ArtistNames, Cover, MediaList, mmss } from "./music";
 import { Panel } from "./Dashboard";
-import { Toolbar } from "./Toolbar";
 
 type Kind = "artist" | "album" | "track";
 
@@ -132,12 +129,10 @@ function Never({ kind, title }: { kind: Kind; title: string }) {
   const { t } = useSettings();
   return (
     <>
-      <Toolbar title={title} />
-      <div className="content">
-        <div className="page">
-          <div className="empty-state">
-            <p>{t(kind === "artist" ? "neverListenedArtist" : "neverListenedTrack")}</p>
-          </div>
+      <ToolbarExtras title={title} />
+      <div className="page">
+        <div className="empty-state">
+          <p>{t(kind === "artist" ? "neverListenedArtist" : "neverListenedTrack")}</p>
         </div>
       </div>
     </>
@@ -148,11 +143,9 @@ function Loading({ error }: { error: string | null }) {
   const { t } = useSettings();
   return (
     <>
-      <Toolbar title="" loading={!error} />
-      <div className="content">
-        <div className="page">
-          {error ? <p className="error-text">{error === "Request failed (404)" ? t("notFound") : error}</p> : <div className="skeleton" style={{ height: 420 }} />}
-        </div>
+      <ToolbarExtras title="" loading={!error} />
+      <div className="page">
+        {error ? <p className="error-text">{error === "Request failed (404)" ? t("notFound") : error}</p> : <div className="skeleton" style={{ height: 420 }} />}
       </div>
     </>
   );
@@ -187,7 +180,7 @@ export function ArtistPage({ id }: { id: string }) {
 
   return (
     <>
-      <Toolbar title={s.artist.name}>
+      <ToolbarExtras title={s.artist.name}>
         {!guest && (
           <Dropdown button={(_, toggle) => <button className="icon-button" aria-label={t("more")} onClick={toggle}><MoreHorizontal /></button>}>
             {(close) => (
@@ -214,59 +207,57 @@ export function ArtistPage({ id }: { id: string }) {
             )}
           </Dropdown>
         )}
-      </Toolbar>
-      <div className="content">
-        <div className="page">
-          <Header images={s.artist.images} kind="artist" title={s.artist.name} subtitle={s.artist.genres.join(" · ") || undefined} url={s.artist.external_urls?.spotify}>
-            {hidden && <span className="badge">{t("hiddenFromStats")}</span>}
-          </Header>
-          <section className="overview">
-            <Stat label={t("plays")} value={f.number(s.total.count)} sub={rank && rank.index >= 0 ? t("rankOfArtists", { n: rank.index + 1 }) : undefined} />
-            <Stat label={t("listeningTime")} value={f.duration(s.total.duration_ms / 1000)} />
-            <Stat label={t("differentTracks")} value={f.number(s.total.differents)} />
-            <BestPeriod periods={s.bestPeriod} />
-            <Stat label={t("firstListen")} value={when(s.firstLast?.first.played_at, f, me.timezone)} sub={s.firstLast?.first.track.name} />
-            <Stat label={t("lastListen")} value={when(s.firstLast?.last.played_at, f, me.timezone)} sub={s.firstLast?.last.track.name} />
-          </section>
-          <Timeline kind="artist" id={id} />
-          <div className="grid">
-            <Panel className="span-6" title={t("mostPlayedTracks")}>
-              <MediaList
-                items={s.mostListened.map((m) => ({
-                  id: m.track.id,
-                  kind: "track",
-                  title: m.track.name,
-                  subtitle: m.track.album.name,
-                  images: m.track.album.images,
-                  value: m.count,
-                  main: t("playsN", { n: f.number(m.count) }),
-                  playable: true,
-                  color: artistColor(id),
-                }))}
-              />
-            </Panel>
-            <Panel className="span-6" title={t("albums")}>
-              <MediaList
-                items={s.albumMostListened.map((m) => ({
-                  id: m.album.id,
-                  kind: "album",
-                  title: m.album.name,
-                  subtitle: m.album.release_date?.slice(0, 4),
-                  images: m.album.images,
-                  value: m.count,
-                  main: t("playsN", { n: f.number(m.count) }),
-                }))}
-              />
-            </Panel>
-          </div>
-          <section className="card">
-            <div className="card-head">
-              <span className="card-title">{t("whenYouListen")}</span>
-              <span className="card-hint">{t("rhythmHint")}</span>
-            </div>
-            <HourChart values={hours} />
-          </section>
+      </ToolbarExtras>
+      <div className="page">
+        <Header images={s.artist.images} kind="artist" title={s.artist.name} subtitle={s.artist.genres.join(" · ") || undefined} url={s.artist.external_urls?.spotify}>
+          {hidden && <span className="badge">{t("hiddenFromStats")}</span>}
+        </Header>
+        <section className="overview">
+          <Stat label={t("plays")} value={f.number(s.total.count)} sub={rank && rank.index >= 0 ? t("rankOfArtists", { n: rank.index + 1 }) : undefined} />
+          <Stat label={t("listeningTime")} value={f.duration(s.total.duration_ms / 1000)} />
+          <Stat label={t("differentTracks")} value={f.number(s.total.differents)} />
+          <BestPeriod periods={s.bestPeriod} />
+          <Stat label={t("firstListen")} value={when(s.firstLast?.first.played_at, f, me.timezone)} sub={s.firstLast?.first.track.name} />
+          <Stat label={t("lastListen")} value={when(s.firstLast?.last.played_at, f, me.timezone)} sub={s.firstLast?.last.track.name} />
+        </section>
+        <Timeline kind="artist" id={id} />
+        <div className="grid">
+          <Panel className="span-6" title={t("mostPlayedTracks")}>
+            <MediaList
+              items={s.mostListened.map((m) => ({
+                id: m.track.id,
+                kind: "track",
+                title: m.track.name,
+                subtitle: m.track.album.name,
+                images: m.track.album.images,
+                value: m.count,
+                main: t("playsN", { n: f.number(m.count) }),
+                playable: true,
+                color: artistColor(id),
+              }))}
+            />
+          </Panel>
+          <Panel className="span-6" title={t("albums")}>
+            <MediaList
+              items={s.albumMostListened.map((m) => ({
+                id: m.album.id,
+                kind: "album",
+                title: m.album.name,
+                subtitle: m.album.release_date?.slice(0, 4),
+                images: m.album.images,
+                value: m.count,
+                main: t("playsN", { n: f.number(m.count) }),
+              }))}
+            />
+          </Panel>
         </div>
+        <section className="card">
+          <div className="card-head">
+            <span className="card-title">{t("whenYouListen")}</span>
+            <span className="card-hint">{t("rhythmHint")}</span>
+          </div>
+          <HourChart values={hours} />
+        </section>
       </div>
     </>
   );
@@ -285,7 +276,7 @@ export function AlbumPage({ id }: { id: string }) {
 
   return (
     <>
-      <Toolbar title={s.album.name}>
+      <ToolbarExtras title={s.album.name}>
         {!guest && s.tracks.length > 0 && (
           <button
             className="icon-button"
@@ -296,54 +287,52 @@ export function AlbumPage({ id }: { id: string }) {
             <ListMusic />
           </button>
         )}
-      </Toolbar>
-      <div className="content">
-        <div className="page">
-          <Header
-            images={s.album.images}
-            kind="album"
-            title={s.album.name}
-            subtitle={
-              <>
-                <ArtistNames artists={s.artists} />
-                {s.album.release_date && ` · ${s.album.release_date.slice(0, 4)}`}
-              </>
-            }
-            url={s.album.external_urls?.spotify}
-          />
-          {s.total.count === 0 ? (
-            <div className="empty-state">
-              <p>{t("neverListenedTrack")}</p>
-            </div>
-          ) : (
+      </ToolbarExtras>
+      <div className="page">
+        <Header
+          images={s.album.images}
+          kind="album"
+          title={s.album.name}
+          subtitle={
             <>
-              <section className="overview">
-                <Stat label={t("plays")} value={f.number(s.total.count)} sub={rank && rank.index >= 0 ? t("rankOfAlbums", { n: rank.index + 1 }) : undefined} />
-                <Stat label={t("listeningTime")} value={f.duration(s.total.duration_ms / 1000)} sub={t("albumListensN", { n: length ? (s.total.duration_ms / length).toFixed(1) : "—" })} />
-                <Stat label={t("differentTracks")} value={f.number(s.total.differents)} />
-                <BestPeriod periods={s.bestPeriod} />
-                <Stat label={t("firstListen")} value={when(s.firstLast?.first.played_at, f, me.timezone)} sub={s.firstLast?.first.track.name} />
-                <Stat label={t("lastListen")} value={when(s.firstLast?.last.played_at, f, me.timezone)} sub={s.firstLast?.last.track.name} />
-              </section>
-              <Timeline kind="album" id={id} />
-              <Panel title={t("tracks")}>
-                <MediaList
-                  limit={50}
-                  items={s.tracks.map((x) => ({
-                    id: x.track.id,
-                    kind: "track",
-                    title: x.track.name,
-                    subtitle: mmss(x.track.duration_ms),
-                    images: s.album.images,
-                    value: x.count,
-                    main: t("playsN", { n: f.number(x.count) }),
-                    playable: true,
-                  }))}
-                />
-              </Panel>
+              <ArtistNames artists={s.artists} />
+              {s.album.release_date && ` · ${s.album.release_date.slice(0, 4)}`}
             </>
-          )}
-        </div>
+          }
+          url={s.album.external_urls?.spotify}
+        />
+        {s.total.count === 0 ? (
+          <div className="empty-state">
+            <p>{t("neverListenedTrack")}</p>
+          </div>
+        ) : (
+          <>
+            <section className="overview">
+              <Stat label={t("plays")} value={f.number(s.total.count)} sub={rank && rank.index >= 0 ? t("rankOfAlbums", { n: rank.index + 1 }) : undefined} />
+              <Stat label={t("listeningTime")} value={f.duration(s.total.duration_ms / 1000)} sub={t("albumListensN", { n: length ? (s.total.duration_ms / length).toFixed(1) : "—" })} />
+              <Stat label={t("differentTracks")} value={f.number(s.total.differents)} />
+              <BestPeriod periods={s.bestPeriod} />
+              <Stat label={t("firstListen")} value={when(s.firstLast?.first.played_at, f, me.timezone)} sub={s.firstLast?.first.track.name} />
+              <Stat label={t("lastListen")} value={when(s.firstLast?.last.played_at, f, me.timezone)} sub={s.firstLast?.last.track.name} />
+            </section>
+            <Timeline kind="album" id={id} />
+            <Panel title={t("tracks")}>
+              <MediaList
+                limit={50}
+                items={s.tracks.map((x) => ({
+                  id: x.track.id,
+                  kind: "track",
+                  title: x.track.name,
+                  subtitle: mmss(x.track.duration_ms),
+                  images: s.album.images,
+                  value: x.count,
+                  main: t("playsN", { n: f.number(x.count) }),
+                  playable: true,
+                }))}
+              />
+            </Panel>
+          </>
+        )}
       </div>
     </>
   );
@@ -366,60 +355,58 @@ export function TrackPage({ id }: { id: string }) {
 
   return (
     <>
-      <Toolbar title={s.track.name} />
-      <div className="content">
-        <div className="page">
-          <Header
-            images={s.album?.images}
-            kind="track"
-            title={s.track.name}
-            subtitle={
-              <>
-                <ArtistNames artists={s.artist ? [s.artist] : []} />
-                {s.album && (
-                  <>
-                    {" · "}
-                    <button className="inline-link" onClick={() => navigate({ name: "album", id: s.album.id })}>
-                      {s.album.name}
-                    </button>
-                  </>
-                )}
-                {` · ${mmss(s.track.duration_ms)}`}
-              </>
-            }
-            url={s.track.external_urls?.spotify}
-          >
-            {!guest && (
-              <button className="primary-button" onClick={() => play(id)}>
-                <Play size={14} />
-                {t("playOnSpotify")}
-              </button>
-            )}
-          </Header>
-          <section className="overview">
-            <Stat label={t("plays")} value={f.number(s.total.count)} sub={rank && rank.index >= 0 ? t("rankOfTracks", { n: rank.index + 1 }) : undefined} />
-            <Stat label={t("listeningTime")} value={f.duration((s.total.count * s.track.duration_ms) / 1000)} />
-            <BestPeriod periods={s.bestPeriod} />
-            <Stat label={t("firstListen")} value={when(s.firstLast.first?.played_at, f, me.timezone)} />
-            <Stat label={t("lastListen")} value={when(s.firstLast.last?.played_at, f, me.timezone)} />
-          </section>
-          <Timeline kind="track" id={id} />
-          <Panel title={t("recentlyPlayed")}>
-            <div className="plain-list">
-              {recent.map((p) => (
-                <div key={p._id} className="plain-row">
-                  <span>{time.format(new Date(p.played_at))}</span>
-                  <span className="muted">{f.relative(p.played_at, t)}</span>
-                </div>
-              ))}
-            </div>
-            {s.recentHistory.length > 5 && (
-              <button className="link-button breakdown-more" onClick={() => setAll((a) => !a)}>
-                {all ? t("showLess") : t("showAll", { n: s.recentHistory.length })}
-              </button>
-            )}
-          </Panel>
-        </div>
+      <ToolbarExtras title={s.track.name} />
+      <div className="page">
+        <Header
+          images={s.album?.images}
+          kind="track"
+          title={s.track.name}
+          subtitle={
+            <>
+              <ArtistNames artists={s.artist ? [s.artist] : []} />
+              {s.album && (
+                <>
+                  {" · "}
+                  <button className="inline-link" onClick={() => navigate({ name: "album", id: s.album.id })}>
+                    {s.album.name}
+                  </button>
+                </>
+              )}
+              {` · ${mmss(s.track.duration_ms)}`}
+            </>
+          }
+          url={s.track.external_urls?.spotify}
+        >
+          {!guest && (
+            <button className="primary-button" onClick={() => play(id)}>
+              <Play size={14} />
+              {t("playOnSpotify")}
+            </button>
+          )}
+        </Header>
+        <section className="overview">
+          <Stat label={t("plays")} value={f.number(s.total.count)} sub={rank && rank.index >= 0 ? t("rankOfTracks", { n: rank.index + 1 }) : undefined} />
+          <Stat label={t("listeningTime")} value={f.duration((s.total.count * s.track.duration_ms) / 1000)} />
+          <BestPeriod periods={s.bestPeriod} />
+          <Stat label={t("firstListen")} value={when(s.firstLast.first?.played_at, f, me.timezone)} />
+          <Stat label={t("lastListen")} value={when(s.firstLast.last?.played_at, f, me.timezone)} />
+        </section>
+        <Timeline kind="track" id={id} />
+        <Panel title={t("recentlyPlayed")}>
+          <div className="plain-list">
+            {recent.map((p) => (
+              <div key={p._id} className="plain-row">
+                <span>{time.format(new Date(p.played_at))}</span>
+                <span className="muted">{f.relative(p.played_at)}</span>
+              </div>
+            ))}
+          </div>
+          {s.recentHistory.length > 5 && (
+            <button className="link-button breakdown-more" onClick={() => setAll((a) => !a)}>
+              {all ? t("showLess") : t("showAll", { n: s.recentHistory.length })}
+            </button>
+          )}
+        </Panel>
       </div>
     </>
   );

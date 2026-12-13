@@ -1,8 +1,8 @@
+import { Spinner } from "@paulbayfield/ui";
 import { useEffect, useState } from "react";
 import { api, type AuthConfig } from "../lib/api";
 import { useSettings } from "../lib/settings";
-import { Spinner } from "./common";
-import { SpotifyLogo } from "./icons";
+import { SpotifyLogo } from "./SpotifyLogo";
 
 /** Sign-in goes through Spotify, as on YourSpotify: your Spotify account is your account. */
 export function SignIn({ error: initialError, onSignedIn }: { error: string | null; onSignedIn: () => void }) {

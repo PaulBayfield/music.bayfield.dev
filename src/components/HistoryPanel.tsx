@@ -1,11 +1,10 @@
 // The side panel on the right (like Calendar's event panel and DevTime's filters): what you just
 // listened to, newest first, grouped by day. Toggled with "." or the button at the end of the toolbar.
 
+import { Refresh, X, useShell } from "@paulbayfield/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, query as qs, type HistoryItem } from "../lib/api";
-import { useApp } from "../lib/app";
 import { useSettings } from "../lib/settings";
-import { Refresh, X } from "./icons";
 import { HistoryList } from "./HistoryList";
 
 const PAGE = 50;
@@ -50,7 +49,7 @@ export type HistoryState = ReturnType<typeof useHistory>;
 
 export function HistoryPanel() {
   const { t } = useSettings();
-  const { togglePanel } = useApp();
+  const { togglePanel } = useShell();
   const history = useHistory();
 
   // New plays show up every couple of minutes.
