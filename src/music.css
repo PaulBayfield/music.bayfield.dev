@@ -1636,3 +1636,10 @@ button.breakdown-row:hover {
     max-width: 100%;
   }
 }
+
+/* Only on wide screens (the toolbar's Today button). */
+@media (max-width: 760px) {
+  .wide-only {
+    display: none !important;
+  }
+}
