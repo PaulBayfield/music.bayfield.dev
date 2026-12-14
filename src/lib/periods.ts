@@ -2,7 +2,7 @@
 // The server returns only periods with plays, identified by date parts ({ year, month, day, hour }
 // or { year, week }); this lists every period of the range so curves show the empty ones too.
 
-import { addDays } from "./dates";
+import { addDays } from "@paulbayfield/ui";
 
 export type Split = "hour" | "day" | "week" | "month";
 

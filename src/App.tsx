@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { AppShell, ToastProvider, api, useApi, useAuth, useToast } from "@paulbayfield/ui";
+import { AppShell, RangeControls, ToastProvider, api, useApi, useAuth, useToast } from "@paulbayfield/ui";
 import { publicToken, query as qs, type Me, type ServerInfo, type TopItem } from "./lib/api";
 import { AppContext, type AppContextValue, type PlaylistSource } from "./lib/app";
 import { palette } from "./lib/colors";
-import { rangeInstants } from "./lib/range";
+import { DEFAULT_RANGE, rangeInstants } from "./lib/range";
 import { useRouter } from "./lib/router";
 import { SettingsProvider, useSettings } from "./lib/settings";
 import { MusicSidebar } from "./components/Sidebar";
@@ -15,7 +15,6 @@ import { AlbumPage, ArtistPage, TrackPage } from "./components/EntityPages";
 import { AffinityPage, HistoryPage, SessionsPage } from "./components/OtherPages";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { PlaylistDialog } from "./components/PlaylistDialog";
-import { RangeControls } from "./components/RangeControls";
 import { TabBar } from "./components/TabBar";
 import { useCatalogLookup, useSearch } from "./components/search";
 import { useSettingsPages, useShortcuts } from "./components/settings/pages";
@@ -102,7 +101,7 @@ function Shell({ me, reloadMe, signOut }: { me: Me; reloadMe: () => void; signOu
         version={server?.version && server.version !== "dev" ? server.version : __APP_VERSION__}
         // Each page names itself (an artist's name…) with ToolbarExtras.
         title={null}
-        actions={ranged && <RangeControls />}
+        actions={ranged && <RangeControls query={router.query} setQuery={router.setQuery} user={me} defaultRange={DEFAULT_RANGE} />}
         sidebar={<MusicSidebar />}
         panel={<HistoryPanel />}
         search={search}
