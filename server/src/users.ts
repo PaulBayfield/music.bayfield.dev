@@ -89,7 +89,7 @@ export function meView(u: User, guest = false) {
     spotifyLinked: !!u.refreshToken,
     pollError: guest ? null : u.pollError,
     /** What Spotify lets the app read: true, false (sign in again), or null (not known yet). */
-    access: { library: hasScopes(u, "library"), playlists: hasScopes(u, "playlists") },
+    access: { library: hasScopes(u, "library"), playlists: hasScopes(u, "playlists"), like: hasScopes(u, "like") },
     likedSyncedAt: u.likedSyncedAt,
     playlistsSyncedAt: u.playlistsSyncedAt,
     createdAt: u.createdAt,

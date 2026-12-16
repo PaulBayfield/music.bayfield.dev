@@ -18,6 +18,7 @@ import { deleteUser } from "./routes.ts";
 import { pollStats, pollUser } from "./spotify/poller.ts";
 import { syncLibrary } from "./spotify/library.ts";
 import { wrapped, wrappedYears } from "./wrapped.ts";
+import { playerRoutes } from "./player.ts";
 import { artistSongs, likedSongs, orderPlaylists, pinPlaylist, playlistDetail, playlistsOf } from "./library.ts";
 import { tzOf, type User } from "./users.ts";
 
@@ -159,6 +160,9 @@ appRoutes.put("/playlists/order", requireUser, async (c) => {
 });
 
 // --- A year in music ---
+
+// The now playing bar.
+appRoutes.route("/player", playerRoutes);
 
 appRoutes.get("/wrapped/years", requireUserOrGuest, async (c) => c.json(await wrappedYears(c.get("user"))));
 

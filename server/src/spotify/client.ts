@@ -285,6 +285,32 @@ export interface SavedTrack {
   track: SpotifyTrack;
 }
 
+/** GET /me/player: what's playing, where (nothing playing: no body). */
+export interface PlaybackState {
+  is_playing: boolean;
+  progress_ms: number | null;
+  timestamp?: number;
+  shuffle_state?: boolean;
+  repeat_state?: "off" | "track" | "context";
+  currently_playing_type?: "track" | "episode" | "ad" | "unknown";
+  device?: { id: string | null; name: string; type: string; volume_percent: number | null; supports_volume?: boolean; is_restricted?: boolean } | null;
+  context?: { type: string; uri: string } | null;
+  item?:
+    | (SpotifyTrack & { type?: "track" })
+    | { type: "episode"; id: string; name: string; duration_ms: number; images?: SpotifyImage[]; show?: { name: string; images?: SpotifyImage[] } }
+    | null;
+  actions?: { disallows?: Record<string, boolean> };
+}
+export interface Device {
+  id: string | null;
+  name: string;
+  type: string;
+  is_active: boolean;
+  is_restricted: boolean;
+  volume_percent: number | null;
+  supports_volume?: boolean;
+}
+
 export function spotifyFor(userId: string) {
   const get = async <T>(path: string, priority: Priority = "normal", init: RequestInit = {}) => {
     const token = await accessToken(userId);
@@ -383,6 +409,18 @@ export function spotifyFor(userId: string) {
         `/playlists/${encodeURIComponent(playlistId)}/items?limit=50&offset=${offset}&additional_types=track`,
         priority,
       ),
+    // --- The player (controls need Spotify Premium) ---
+    /** What's playing; undefined when nothing is (Spotify answers 204). */
+    playback: () => get<PlaybackState | undefined>("/me/player?additional_types=track,episode", "high"),
+    devices: () => get<{ devices: Device[] }>("/me/player/devices", "high").then((d) => d.devices ?? []),
+    /** One of the controls; `query` goes on the URL (position_ms, volume_percent, state, device_id). */
+    control: (method: "PUT" | "POST", path: string, query: Record<string, string | number | boolean> = {}, body?: unknown) => {
+      const q = new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)])).toString();
+      return send<void>(method, `/me/player${path}${q ? `?${q}` : ""}`, body);
+    },
+    /** Likes or unlikes songs (PUT or DELETE /me/library, 40 at most). */
+    setLiked: (trackIds: string[], liked: boolean) =>
+      send<void>(liked ? "PUT" : "DELETE", `/me/library?uris=${trackIds.slice(0, 40).map((id) => encodeURIComponent(`spotify:track:${id}`)).join(",")}`),
     /** One page of liked songs, most recently liked first. */
     savedTracks: (offset: number, priority: Priority = "normal") =>
       get<{ items: SavedTrack[]; next: string | null; total: number }>(`/me/tracks?limit=50&offset=${offset}`, priority),

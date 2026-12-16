@@ -104,7 +104,7 @@ export interface Me {
   spotifyLinked: boolean;
   pollError: string | null;
   /** What Spotify lets the app read: false means sign in again, null not known yet. */
-  access: { library: boolean | null; playlists: boolean | null };
+  access: { library: boolean | null; playlists: boolean | null; like: boolean | null };
   likedSyncedAt: string | null;
   playlistsSyncedAt: string | null;
   createdAt: string;

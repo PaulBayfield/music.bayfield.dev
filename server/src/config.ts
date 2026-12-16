@@ -72,6 +72,8 @@ export const spotify =
           "user-library-read",
           "playlist-read-private",
           "playlist-read-collaborative",
+          // Liking and unliking from the player.
+          "user-library-modify",
         ].join(" "),
       }
     : null;
@@ -80,6 +82,8 @@ export const spotify =
 export const FEATURE_SCOPES = {
   library: ["user-library-read"],
   playlists: ["playlist-read-private", "playlist-read-collaborative"],
+  /** The player's heart. */
+  like: ["user-library-modify"],
 } as const;
 
 /** How often each user's recently played tracks are fetched. Spotify only keeps the last 50. */

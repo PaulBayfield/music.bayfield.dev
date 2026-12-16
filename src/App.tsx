@@ -18,16 +18,18 @@ import { WrappedPage } from "./components/Wrapped";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { PlaylistDialog } from "./components/PlaylistDialog";
 import { TabBar } from "./components/TabBar";
+import { NowPlaying } from "./components/NowPlaying";
 import { useCatalogLookup, useSearch } from "./components/search";
 import { useSettingsPages, useShortcuts } from "./components/settings/pages";
 
-const RECONNECT_DISMISSED = "music.reconnectDismissed";
+// A new key each time a permission is added, so the banner comes back once.
+const RECONNECT_DISMISSED = "music.reconnectDismissed.like";
 
 /** Accounts connected before liked songs and playlists: Spotify needs them to sign in again to allow them. */
 function ReconnectBanner({ me }: { me: Me }) {
   const { t } = useSettings();
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(RECONNECT_DISMISSED) === "1");
-  if (dismissed || (me.access.library !== false && me.access.playlists !== false)) return null;
+  if (dismissed || (me.access.library !== false && me.access.playlists !== false && me.access.like !== false)) return null;
   return (
     <div className="banner">
       {t("reconnectBanner")}{" "}
@@ -156,7 +158,12 @@ function Shell({ me, reloadMe, signOut }: { me: Me; reloadMe: () => void; signOu
             {guest && <div className="banner">{t("publicViewBanner", { name: me.username })}</div>}
           </>
         }
-        footer={<TabBar />}
+        footer={
+          <>
+            <NowPlaying />
+            <TabBar />
+          </>
+        }
         location={r}
       >
         {r.name === "tracks" || r.name === "artists" || r.name === "albums" ? (
