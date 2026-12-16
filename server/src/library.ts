@@ -90,20 +90,47 @@ const FROM_PLAYLIST = (u: User, pl = "pl") => sql`LEFT JOIN LATERAL (
   SELECT count(*)::int AS plays, coalesce(sum(p.duration_ms), 0)::float8 AS ms, max(p.played_at) AS last
   FROM plays p WHERE p.user_id = ${u.id} AND p.context_uri = 'spotify:playlist:' || ${sql(pl)}.id) ctx ON true`;
 
+/**
+ * Yours; whether we have its songs (the first sync of a long playlist shows them as they come);
+ * whether a sync of its songs is under way.
+ */
+const PLAYLIST_STATE = (u: User, pl = "pl") => sql`
+  ${sql(pl)}.owner_id = ${u.spotifyId} AS mine,
+  (${sql(pl)}.tracks_snapshot_id IS NOT NULL
+    OR EXISTS (SELECT 1 FROM playlist_tracks x WHERE x.user_id = ${u.id} AND x.playlist_id = ${sql(pl)}.id)) AS has_songs,
+  (${sql(pl)}.owner_id = ${u.spotifyId} AND ${sql(pl)}.tracks_snapshot_id IS DISTINCT FROM ${sql(pl)}.snapshot_id) AS syncing`;
+
 export async function playlistsOf(u: User) {
   return sql`
-    SELECT pl.id, pl.name, pl.description, pl.owner_id, pl.owner_name, pl.images, pl.external_urls, pl.collaborative,
-      pl.public, pl.total, pl.owner_id = ${u.spotifyId} AS mine, pl.tracks_snapshot_id IS NOT NULL AS has_songs,
+    SELECT pl.pinned, pl.id, pl.name, pl.description, pl.owner_id, pl.owner_name, pl.images, pl.external_urls, pl.collaborative,
+      pl.public, pl.total, ${PLAYLIST_STATE(u)},
       ctx.plays AS context_plays, ctx.ms AS context_ms, ctx.last AS context_last
     FROM playlists pl ${FROM_PLAYLIST(u)}
     WHERE pl.user_id = ${u.id}
-    ORDER BY pl.position`;
+    ORDER BY pl.pinned DESC, pl.custom_position ASC NULLS FIRST, pl.position`;
+}
+
+/** Pins a playlist (to the top of the page) or unpins it; either way it goes first in its section. */
+export async function pinPlaylist(u: User, id: string, pinned: boolean) {
+  const [r] = await sql`
+    UPDATE playlists SET pinned = ${pinned},
+      custom_position = (SELECT coalesce(min(custom_position), 1) - 1 FROM playlists WHERE user_id = ${u.id})
+    WHERE user_id = ${u.id} AND id = ${id} RETURNING id`;
+  return !!r;
+}
+
+/** The order the user dragged a section of the page into. Other playlists keep their place. */
+export async function orderPlaylists(u: User, ids: string[]) {
+  await sql`
+    UPDATE playlists pl SET custom_position = x.ord
+    FROM unnest(${ids}::text[]) WITH ORDINALITY x(id, ord)
+    WHERE pl.user_id = ${u.id} AND pl.id = x.id`;
 }
 
 export async function playlistDetail(u: User, id: string) {
   const [playlist] = await sql`
-    SELECT pl.id, pl.name, pl.description, pl.owner_id, pl.owner_name, pl.images, pl.external_urls, pl.collaborative,
-      pl.public, pl.total, pl.owner_id = ${u.spotifyId} AS mine, pl.tracks_snapshot_id IS NOT NULL AS has_songs,
+    SELECT pl.pinned, pl.id, pl.name, pl.description, pl.owner_id, pl.owner_name, pl.images, pl.external_urls, pl.collaborative,
+      pl.public, pl.total, ${PLAYLIST_STATE(u)},
       ctx.plays AS context_plays, ctx.ms AS context_ms, ctx.last AS context_last
     FROM playlists pl ${FROM_PLAYLIST(u)}
     WHERE pl.user_id = ${u.id} AND pl.id = ${id}`;

@@ -17,7 +17,7 @@ import { ARTIST, TIMESPLITS, varietyPer, type Timesplit } from "./stats.ts";
 import { deleteUser } from "./routes.ts";
 import { pollStats, pollUser } from "./spotify/poller.ts";
 import { syncLibrary } from "./spotify/library.ts";
-import { artistSongs, likedSongs, playlistDetail, playlistsOf } from "./library.ts";
+import { artistSongs, likedSongs, orderPlaylists, pinPlaylist, playlistDetail, playlistsOf } from "./library.ts";
 import { tzOf, type User } from "./users.ts";
 
 export const appRoutes = new Hono<AppEnv>();
@@ -142,6 +142,19 @@ appRoutes.get("/playlists", requireUserOrGuest, async (c) => c.json(await playli
 appRoutes.get("/playlist/:id", requireUserOrGuest, async (c) => {
   const found = await playlistDetail(c.get("user"), c.req.param("id"));
   return found ? c.json(found) : c.body(null, 404);
+});
+
+appRoutes.post("/playlist/:id/pin", requireUser, async (c) => {
+  const pinned = (await body(c)).pinned === true;
+  return (await pinPlaylist(c.get("user"), c.req.param("id"), pinned)) ? c.body(null, 204) : c.body(null, 404);
+});
+
+/** A section of the playlists page in the order it was dragged into: { ids: [...] }. */
+appRoutes.put("/playlists/order", requireUser, async (c) => {
+  const ids = (await body(c)).ids;
+  if (!Array.isArray(ids) || ids.length > 2000 || !ids.every((x) => typeof x === "string" && x.length <= 100)) throw bad("Give the playlists' ids in order");
+  await orderPlaylists(c.get("user"), ids as string[]);
+  return c.body(null, 204);
 });
 
 /** Reads liked songs and playlists from Spotify now instead of waiting for the next round. */

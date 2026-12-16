@@ -1834,11 +1834,94 @@ button.breakdown-row:hover {
   background: var(--hover);
 }
 
+.playlist-tile {
+  cursor: pointer;
+}
+
+.playlist-art {
+  position: relative;
+  display: block;
+  margin-bottom: 6px;
+  line-height: 0;
+}
+
 .playlist-tile .cover {
   width: 100% !important;
   height: auto !important;
   aspect-ratio: 1;
-  margin-bottom: 6px;
+}
+
+/* The handle and the pin, on the cover: shown on hover, always there on touch screens. */
+.playlist-grip,
+.playlist-pin {
+  position: absolute;
+  top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.playlist-grip {
+  left: 6px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.playlist-pin {
+  right: 6px;
+}
+
+.playlist-tile:hover .playlist-grip,
+.playlist-tile:hover .playlist-pin,
+.playlist-tile:focus-within .playlist-grip,
+.playlist-tile:focus-within .playlist-pin,
+.playlist-pin.active {
+  opacity: 1;
+}
+
+.playlist-pin.active {
+  background: var(--primary);
+}
+
+@media (hover: none) {
+  .playlist-grip,
+  .playlist-pin {
+    opacity: 0.9;
+  }
+}
+
+.playlist-grid.sorting,
+.playlist-grid.sorting .playlist-grip {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.playlist-grid.sorting .playlist-tile:hover {
+  background: none;
+}
+
+.playlist-tile.dragging {
+  opacity: 0.45;
+  outline: 2px dashed var(--primary);
+  outline-offset: -2px;
+}
+
+.pinned-mark {
+  display: inline-flex;
+  margin-right: 4px;
+  vertical-align: -1px;
+  color: var(--primary);
+}
+
+.text-button.active {
+  color: var(--primary);
 }
 
 .playlist-name {
@@ -1889,5 +1972,97 @@ button.breakdown-row:hover {
   .card-tools {
     width: 100%;
     justify-content: flex-start;
+  }
+}
+
+.sync-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+.sync-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  animation: sync-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes sync-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-dot {
+    animation: none;
+  }
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.pager-range {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pager-buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pager-page {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pager-page:hover {
+  background: var(--hover);
+}
+
+.pager-page.active {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--hover);
+}
+
+.pager-gap {
+  min-width: 18px;
+  text-align: center;
+  color: var(--text-faint);
+}
+
+.icon-button:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .pager {
+    justify-content: center;
   }
 }

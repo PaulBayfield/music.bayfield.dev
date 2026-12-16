@@ -48,8 +48,9 @@ function trackRow(t: SpotifyTrack) {
   };
 }
 
-function artistRow(a: SpotifyArtist) {
+function artistRow(a: SpotifyArtist, detailsMissing = false) {
   return {
+    details_missing: detailsMissing || null,
     id: a.id,
     name: a.name ?? "",
     genres: a.genres ?? [],
@@ -67,8 +68,10 @@ const asJson = (rows: unknown[]) => sql.json(rows as any);
 /**
  * Stores tracks (and their albums), then fetches and stores the artists we don't have yet.
  * Artists Spotify won't return are kept with just their name, so plays never point at nothing.
+ * `artists: "later"` stores new artists with just their name straight away (a big library would
+ * otherwise wait for one request per artist): backfillArtists fetches the rest.
  */
-export async function storeTracks(client: SpotifyClient | null, tracks: SpotifyTrack[]) {
+export async function storeTracks(client: SpotifyClient | null, tracks: SpotifyTrack[], { artists = "now" }: { artists?: "now" | "later" } = {}) {
   const list = uniqBy(tracks.filter(storable), (t) => t.id);
   if (!list.length) return;
   const albums = uniqBy(list.map((t) => t.album), (a) => a.id).map(albumRow);
@@ -84,14 +87,42 @@ export async function storeTracks(client: SpotifyClient | null, tracks: SpotifyT
   const have = new Set(known.map((r) => r.id));
   const missing = simplified.filter((a) => !have.has(a.id));
   if (!missing.length) return;
+  if (artists === "later" && client) {
+    await sql`
+      INSERT INTO artists SELECT * FROM jsonb_populate_recordset(null::artists, ${asJson(missing.map((a) => artistRow(a, true)))}::jsonb)
+      ON CONFLICT (id) DO NOTHING`;
+    return;
+  }
   const full: SpotifyArtist[] = [];
   for (const a of missing) {
     const fetched = client ? await client.artist(a.id).catch(() => null) : null;
     full.push(fetched ?? a);
   }
   await sql`
-    INSERT INTO artists SELECT * FROM jsonb_populate_recordset(null::artists, ${asJson(full.map(artistRow))}::jsonb)
+    INSERT INTO artists SELECT * FROM jsonb_populate_recordset(null::artists, ${asJson(full.map((a) => artistRow(a)))}::jsonb)
     ON CONFLICT (id) DO NOTHING`;
+}
+
+/** Fetches the picture and genres of up to `max` artists stored with just their name. Returns how many. */
+export async function backfillArtists(client: SpotifyClient, max: number): Promise<number> {
+  const ids = await sql<{ id: string }[]>`SELECT id FROM artists WHERE details_missing LIMIT ${max}`;
+  let done = 0;
+  for (const { id } of ids) {
+    // Not found is null; anything else (network, Spotify down) ends this round: try again next one.
+    const a = await client.artist(id, "normal");
+    done++;
+    if (a) {
+      const r = artistRow(a);
+      await sql`
+        UPDATE artists SET name = ${r.name}, genres = ${r.genres}, images = ${sql.json(r.images as never)},
+          external_urls = ${sql.json(r.external_urls as never)}, href = ${r.href}, uri = ${r.uri}, details_missing = NULL
+        WHERE id = ${id}`;
+    } else {
+      // Spotify has nothing more: keep the name, stop asking.
+      await sql`UPDATE artists SET details_missing = NULL WHERE id = ${id}`;
+    }
+  }
+  return done;
 }
 
 export interface PlayInput {

@@ -1,8 +1,8 @@
 // Your Spotify library: liked songs, your playlists and the ones you follow, each song with what
 // you listened to of it. The server copies them from Spotify every 15 minutes.
 
-import { invalidate, useApi, useToast, ExternalLink, Heart, ListMusic, Refresh, ToolbarExtras } from "@paulbayfield/ui";
-import { useMemo, useState, type ReactNode } from "react";
+import { invalidate, useApi, useToast, ExternalLink, Grip, Heart, ListMusic, PinIcon, Refresh, ToolbarExtras } from "@paulbayfield/ui";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type LibraryPlaylist, type Song } from "../lib/api";
 import { useApp } from "../lib/app";
 import { useSettings } from "../lib/settings";
@@ -72,6 +72,28 @@ function useLibraryState(feature: Feature, syncedAt: string | null, empty: boole
   return null;
 }
 
+/** While Spotify's copy is still coming in: reloads the page's data (and /me) every 15 seconds. */
+function useWhileSyncing(active: boolean, path: string) {
+  const { reloadMe } = useApp();
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(() => {
+      invalidate(path);
+      reloadMe();
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [active, path, reloadMe]);
+}
+
+function SyncingNote({ children }: { children: ReactNode }) {
+  return (
+    <div className="sync-note" role="status">
+      <span className="sync-dot" aria-hidden="true" />
+      {children}
+    </div>
+  );
+}
+
 // --- Liked songs ---
 
 type LikedOrder = "recent" | "plays" | "unplayed";
@@ -94,6 +116,9 @@ export function LikedPage() {
   }, [songs, order, filter]);
 
   const state = useLibraryState("library", me.likedSyncedAt, !!songs && songs.length === 0);
+  // The first copy of a big library: the list fills in as it comes.
+  const importing = !me.likedSyncedAt && me.access.library !== false;
+  useWhileSyncing(importing, "/app/liked");
   if (!songs) return <Loading error={req.error} />;
 
   const played = songs.filter((s) => s.count > 0).length;
@@ -116,6 +141,7 @@ export function LikedPage() {
             <div className="entity-subtitle">{t("tracksN", { n: f.number(songs.length) })}</div>
           </div>
         </section>
+        {importing && songs.length > 0 && <SyncingNote>{t("likedImporting", { n: f.number(songs.length) })}</SyncingNote>}
         {state ?? (
           <>
             <section className="overview">
@@ -139,7 +165,7 @@ export function LikedPage() {
                 </div>
               </div>
               <SongListHead />
-              <SongList songs={shown} empty={t(order === "unplayed" && !filter ? "everyLikedPlayed" : "noMatch")} />
+              <SongList songs={shown} resetKey={`${order}|${filter}`} empty={t(order === "unplayed" && !filter ? "everyLikedPlayed" : "noMatch")} />
             </section>
           </>
         )}
@@ -152,13 +178,49 @@ export function LikedPage() {
 
 export function PlaylistsPage() {
   const { t } = useSettings();
-  const { me } = useApp();
+  const { me, guest } = useApp();
+  const toast = useToast();
   const req = useApi<LibraryPlaylist[]>("/app/playlists");
-  const list = req.data;
+  // Pins and drags show at once; the server's answer replaces this when it comes back.
+  const [local, setLocal] = useState<LibraryPlaylist[] | null>(null);
+  useEffect(() => setLocal(null), [req.data]);
+  const list = local ?? req.data;
   const state = useLibraryState("playlists", me.playlistsSyncedAt, !!list && list.length === 0);
   if (!list) return <Loading error={req.error} />;
-  const yours = list.filter((p) => p.mine || p.collaborative);
-  const followed = list.filter((p) => !p.mine && !p.collaborative);
+
+  const sections: { key: string; title: string; hint?: string; items: LibraryPlaylist[] }[] = [
+    { key: "pinned", title: t("pinned"), items: list.filter((p) => p.pinned) },
+    { key: "yours", title: t("createdByYou"), items: list.filter((p) => !p.pinned && (p.mine || p.collaborative)) },
+    { key: "followed", title: t("followed"), hint: t("followedHint"), items: list.filter((p) => !p.pinned && !p.mine && !p.collaborative) },
+  ];
+
+  const save = async (next: LibraryPlaylist[], call: () => Promise<unknown>) => {
+    setLocal(next);
+    try {
+      await call();
+    } catch (e) {
+      toast((e as Error).message, "error");
+      setLocal(null);
+    }
+    invalidate("/app/playlists");
+  };
+
+  /** A section's new order: the page is the sections one after the other. */
+  const reorder = (key: string, ids: string[]) => {
+    const byId = new Map(list.map((p) => [p.id, p]));
+    const next = sections.flatMap((s) => (s.key === key ? ids.map((id) => byId.get(id)!) : s.items));
+    void save(next, () => api("/app/playlists/order", { method: "PUT", body: { ids } }));
+  };
+
+  const togglePin = (p: LibraryPlaylist) => {
+    const moved = { ...p, pinned: !p.pinned };
+    // First of the section it lands in, as the server puts it.
+    const rest = list.filter((x) => x.id !== p.id);
+    const at = moved.pinned ? 0 : rest.findIndex((x) => !x.pinned);
+    const next = [...rest.slice(0, at < 0 ? rest.length : at), moved, ...rest.slice(at < 0 ? rest.length : at)];
+    void save(next, () => api(`/app/playlist/${encodeURIComponent(p.id)}/pin`, { body: { pinned: moved.pinned } }));
+  };
+
   return (
     <>
       <ToolbarExtras title={t("playlists")}>
@@ -167,9 +229,22 @@ export function PlaylistsPage() {
       <div className="page">
         {state ?? (
           <>
-            <PlaylistGrid title={t("createdByYou")} items={yours} />
-            <PlaylistGrid title={t("followed")} items={followed} hint={t("followedHint")} />
-            {list.length === 0 && <div className="empty-state"><p>{t("noPlaylists")}</p></div>}
+            {sections.map((s) => (
+              <PlaylistGrid
+                key={s.key}
+                title={s.title}
+                hint={s.hint}
+                items={s.items}
+                editable={!guest}
+                onReorder={(ids) => reorder(s.key, ids)}
+                onTogglePin={togglePin}
+              />
+            ))}
+            {list.length === 0 && (
+              <div className="empty-state">
+                <p>{t("noPlaylists")}</p>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -177,28 +252,134 @@ export function PlaylistsPage() {
   );
 }
 
-function PlaylistGrid({ title, items, hint }: { title: string; items: LibraryPlaylist[]; hint?: string }) {
+/** Where the dragged playlist would land: the order while dragging. */
+const arrayMove = <T,>(a: T[], from: number, to: number) => {
+  const next = [...a];
+  const [x] = next.splice(from, 1);
+  next.splice(to, 0, x);
+  return next;
+};
+
+/**
+ * A section of playlists. Drag one by its handle to reorder the section (pointer events, so it works
+ * with a finger too; the arrow keys on the handle do the same); the pin puts it at the top of the page.
+ */
+function PlaylistGrid({
+  title,
+  items,
+  hint,
+  editable,
+  onReorder,
+  onTogglePin,
+}: {
+  title: string;
+  items: LibraryPlaylist[];
+  hint?: string;
+  editable: boolean;
+  onReorder: (ids: string[]) => void;
+  onTogglePin: (p: LibraryPlaylist) => void;
+}) {
   const { t, f } = useSettings();
   const { navigate } = useApp();
+  const grid = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ id: string; order: string[] } | null>(null);
   if (!items.length) return null;
+  const byId = new Map(items.map((p) => [p.id, p]));
+  const shown = drag ? drag.order.map((id) => byId.get(id)).filter((p): p is LibraryPlaylist => !!p) : items;
+  const ids = items.map((p) => p.id);
+
+  const onMove = (e: React.PointerEvent) => {
+    if (!drag) return;
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-playlist]");
+    // Only within this section.
+    if (!over || !grid.current?.contains(over)) return;
+    const target = over.dataset.playlist!;
+    if (target === drag.id) return;
+    setDrag({ id: drag.id, order: arrayMove(drag.order, drag.order.indexOf(drag.id), drag.order.indexOf(target)) });
+  };
+  const onEnd = () => {
+    if (drag && drag.order.join() !== ids.join()) onReorder(drag.order);
+    setDrag(null);
+  };
+  const onKey = (e: React.KeyboardEvent, p: LibraryPlaylist) => {
+    const step = e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const from = ids.indexOf(p.id);
+    const to = from + step;
+    if (to < 0 || to >= ids.length) return;
+    onReorder(arrayMove(ids, from, to));
+    // Keep the focus on the handle it moved with.
+    requestAnimationFrame(() => grid.current?.querySelector<HTMLElement>(`[data-playlist="${CSS.escape(p.id)}"] .playlist-grip`)?.focus());
+  };
+
   return (
     <section className="card">
       <div className="card-head">
         <span className="card-title">{title}</span>
         {hint && <span className="card-hint">{hint}</span>}
       </div>
-      <div className="playlist-grid">
-        {items.map((p) => (
-          <button key={p.id} className="playlist-tile" onClick={() => navigate({ name: "playlist", id: p.id })}>
-            <PlaylistCover images={p.images} size={160} />
+      <div className={`playlist-grid${drag ? " sorting" : ""}`} ref={grid}>
+        {shown.map((p) => (
+          <div
+            key={p.id}
+            data-playlist={p.id}
+            className={`playlist-tile${drag?.id === p.id ? " dragging" : ""}`}
+            role="link"
+            tabIndex={0}
+            onClick={() => !drag && navigate({ name: "playlist", id: p.id })}
+            onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && navigate({ name: "playlist", id: p.id })}
+          >
+            <span className="playlist-art">
+              <PlaylistCover images={p.images} size={160} />
+              {editable && (
+                <>
+                  <button
+                    className="playlist-grip"
+                    title={t("dragToReorder")}
+                    aria-label={t("moveNamed", { name: p.name })}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      e.preventDefault();
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setDrag({ id: p.id, order: ids });
+                    }}
+                    onPointerMove={onMove}
+                    onPointerUp={onEnd}
+                    onPointerCancel={() => setDrag(null)}
+                    onKeyDown={(e) => onKey(e, p)}
+                  >
+                    <Grip size={16} />
+                  </button>
+                  <button
+                    className={`playlist-pin${p.pinned ? " active" : ""}`}
+                    title={t(p.pinned ? "unpin" : "pin")}
+                    aria-label={t(p.pinned ? "unpin" : "pin")}
+                    aria-pressed={p.pinned}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTogglePin(p);
+                    }}
+                  >
+                    <PinIcon size={15} />
+                  </button>
+                </>
+              )}
+            </span>
             <span className="playlist-name" title={p.name}>
+              {p.pinned && (
+                <span className="pinned-mark" aria-hidden="true">
+                  <PinIcon size={12} />
+                </span>
+              )}
               {p.name}
             </span>
             <span className="playlist-meta">
               {[t("tracksN", { n: f.number(p.total) }), !p.mine && t("byOwner", { name: p.ownerName })].filter(Boolean).join(" · ")}
             </span>
             {p.contextPlays > 0 && <span className="playlist-meta">{t("playsFromHereN", { n: f.number(p.contextPlays) })}</span>}
-          </button>
+          </div>
         ))}
       </div>
     </section>
@@ -220,9 +401,12 @@ type PlaylistOrder = "playlist" | "plays" | "unplayed";
 
 export function PlaylistPage({ id }: { id: string }) {
   const { t, f } = useSettings();
+  const { guest } = useApp();
+  const toast = useToast();
   const req = useApi<{ playlist: LibraryPlaylist; songs: Song[] }>(`/app/playlist/${encodeURIComponent(id)}`);
   const [order, setOrder] = useState<PlaylistOrder>("playlist");
   const data = req.data;
+  useWhileSyncing(!!data?.playlist.syncing, `/app/playlist/${encodeURIComponent(id)}`);
   const shown = useMemo(() => {
     const songs = data?.songs ?? [];
     if (order === "plays") return [...songs].sort((a, b) => b.count - a.count || b.ms - a.ms);
@@ -251,6 +435,24 @@ export function PlaylistPage({ id }: { id: string }) {
             </div>
             {p.description && <div className="entity-subtitle playlist-description">{stripTags(p.description)}</div>}
             <div className="entity-actions">
+              {!guest && (
+                <button
+                  className={`text-button${p.pinned ? " active" : ""}`}
+                  aria-pressed={p.pinned}
+                  onClick={async () => {
+                    try {
+                      await api(`/app/playlist/${encodeURIComponent(p.id)}/pin`, { body: { pinned: !p.pinned } });
+                      invalidate("/app/playlist");
+                      toast(t(p.pinned ? "unpinned" : "pinnedToTop"));
+                    } catch (e) {
+                      toast((e as Error).message, "error");
+                    }
+                  }}
+                >
+                  <PinIcon size={14} />
+                  {t(p.pinned ? "unpin" : "pin")}
+                </button>
+              )}
               {url && (
                 <a className="text-button" href={url} target="_blank" rel="noreferrer">
                   <ExternalLink size={14} />
@@ -260,6 +462,7 @@ export function PlaylistPage({ id }: { id: string }) {
             </div>
           </div>
         </section>
+        {p.syncing && p.hasSongs && <SyncingNote>{t("playlistImporting", { n: f.number(songs.length), total: f.number(p.total) })}</SyncingNote>}
         <section className="overview">
           {p.hasSongs && (
             <>
@@ -289,7 +492,7 @@ export function PlaylistPage({ id }: { id: string }) {
               </div>
             </div>
             <SongListHead />
-            <SongList songs={shown} empty={t(order === "unplayed" ? "everySongPlayed" : "emptyPlaylist")} />
+            <SongList songs={shown} resetKey={order} empty={t(order === "unplayed" ? "everySongPlayed" : "emptyPlaylist")} />
           </section>
         ) : (
           <div className="empty-state">

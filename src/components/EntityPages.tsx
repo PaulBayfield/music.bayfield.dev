@@ -340,7 +340,7 @@ function ArtistSongs({ id }: { id: string }) {
                 <span>{f.duration(g.ms / 1000)}</span>
               </span>
             </div>
-            <SongList songs={g.songs} mode="album" limit={50} />
+            <SongList songs={g.songs} mode="album" resetKey={String(likedOnly)} />
           </div>
         ))
       )}

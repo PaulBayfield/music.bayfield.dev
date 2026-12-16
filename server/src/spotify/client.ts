@@ -375,19 +375,14 @@ export function spotifyFor(userId: string) {
       return items;
     },
     /**
-     * The songs of a playlist. Spotify only gives them for the user's own playlists (and the ones
+     * One page of a playlist's songs. Spotify only gives them for the user's own playlists (and the ones
      * they collaborate on): for the others, this is a 403 or nothing.
      */
-    async playlistItems(playlistId: string, priority: Priority = "normal") {
-      const items: PlaylistItem[] = [];
-      let url: string | null = `/playlists/${encodeURIComponent(playlistId)}/items?limit=50&additional_types=track`;
-      for (let page = 0; url && page < 200; page++) {
-        const data: { items?: PlaylistItem[]; next?: string | null } = await get(url, priority);
-        items.push(...(data.items ?? []).filter(Boolean));
-        url = data.next ?? null;
-      }
-      return items;
-    },
+    playlistItems: (playlistId: string, offset: number, priority: Priority = "normal") =>
+      get<{ items?: PlaylistItem[]; next?: string | null; total?: number }>(
+        `/playlists/${encodeURIComponent(playlistId)}/items?limit=50&offset=${offset}&additional_types=track`,
+        priority,
+      ),
     /** One page of liked songs, most recently liked first. */
     savedTracks: (offset: number, priority: Priority = "normal") =>
       get<{ items: SavedTrack[]; next: string | null; total: number }>(`/me/tracks?limit=50&offset=${offset}`, priority),

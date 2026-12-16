@@ -253,6 +253,8 @@ export interface AlbumSongs {
 /** A playlist in your Spotify library. */
 export interface LibraryPlaylist {
   id: string;
+  /** Pinned to the top of the playlists page (in this app: Spotify's API can't pin). */
+  pinned: boolean;
   name: string;
   description: string;
   ownerId: string;
@@ -264,8 +266,10 @@ export interface LibraryPlaylist {
   total: number;
   /** You made it. */
   mine: boolean;
-  /** Spotify gave its songs (your own and collaborative playlists only). */
+  /** Spotify gave its songs (your own and collaborative playlists only), or some of them so far. */
   hasSongs: boolean;
+  /** Its songs are being read from Spotify (a long playlist's first sync takes a while). */
+  syncing: boolean;
   /** Plays started from it, since the app started keeping where plays come from. */
   contextPlays: number;
   contextMs: number;

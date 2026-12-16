@@ -207,6 +207,16 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX playlist_tracks_track ON playlist_tracks(user_id, track_id);
   `,
+  /* artists stored with just their name, their picture and genres fetched later */ `
+  -- true: only the name is known yet (a big library's first sync); NULL: complete, or Spotify had nothing more.
+  ALTER TABLE artists ADD COLUMN details_missing boolean;
+  CREATE INDEX artists_details_missing ON artists(id) WHERE details_missing;
+  `,
+  /* playlists pinned and ordered in this app (Spotify's API can do neither) */ `
+  ALTER TABLE playlists ADD COLUMN pinned boolean NOT NULL DEFAULT false;
+  -- The place the user dragged it to; NULL: not moved yet (new ones come first, in Spotify's order).
+  ALTER TABLE playlists ADD COLUMN custom_position integer;
+  `,
 ];
 
 export async function migrate() {
