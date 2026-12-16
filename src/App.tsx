@@ -14,6 +14,7 @@ import { TopPage } from "./components/TopPage";
 import { AlbumPage, ArtistPage, TrackPage } from "./components/EntityPages";
 import { AffinityPage, HistoryPage, SessionsPage } from "./components/OtherPages";
 import { LikedPage, PlaylistPage, PlaylistsPage } from "./components/LibraryPages";
+import { WrappedPage } from "./components/Wrapped";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { PlaylistDialog } from "./components/PlaylistDialog";
 import { TabBar } from "./components/TabBar";
@@ -166,6 +167,8 @@ function Shell({ me, reloadMe, signOut }: { me: Me; reloadMe: () => void; signOu
           <AlbumPage id={r.id} key={r.id} />
         ) : r.name === "track" ? (
           <TrackPage id={r.id} key={r.id} />
+        ) : r.name === "wrapped" ? (
+          <WrappedPage year={r.year} key={r.year ?? "latest"} />
         ) : r.name === "liked" ? (
           <LikedPage />
         ) : r.name === "playlists" ? (

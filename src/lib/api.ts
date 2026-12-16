@@ -276,6 +276,23 @@ export interface LibraryPlaylist {
   contextLast: string | null;
 }
 
+/** A year in music (/app/wrapped/:year). Times in ms, local days as "YYYY-MM-DD". */
+export interface Wrapped {
+  year: number;
+  totals: { plays: number; ms: number; tracks: number; artists: number; albums: number; days: number; previousMs: number };
+  topArtists: { artist: { id: string; name: string; images: Image[]; genres: string[] }; plays: number; ms: number; tracks: number; first: string }[];
+  topTracks: { id: string; name: string; images: Image[] | null; album: string | null; artists: string[]; plays: number; ms: number; bestDay: string; bestDayPlays: number }[];
+  topAlbums: { id: string; name: string; images: Image[]; releaseDate: string; artists: string[]; plays: number; ms: number }[];
+  genres: { genre: string; ms: number }[];
+  byMonth: number[];
+  byHour: number[];
+  /** Monday first. */
+  byWeekday: number[];
+  bestDay: { day: string; ms: number };
+  streak: { days: number; from: string; to: string };
+  discoveries: { count: number; top: { artist: { id: string; name: string; images: Image[]; genres: string[] }; ms: number; first: string }[] };
+}
+
 /** Rows of /spotify/top/sessions. */
 export interface ListeningSession {
   sessionLength: number;

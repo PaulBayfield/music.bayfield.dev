@@ -1,4 +1,4 @@
-import { addDays, today, useApi, zonedMidnight, BarChart, Disc, Heart, History, Home, ListMusic, Mic, Music, Timer, Users } from "@paulbayfield/ui";
+import { addDays, today, useApi, zonedMidnight, BarChart, Disc, Heart, History, Home, ListMusic, Mic, Music, Sparkles, Timer, Users } from "@paulbayfield/ui";
 import type { ReactNode } from "react";
 import { query as qs, type TopItem } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -16,6 +16,7 @@ const PAGES: { route: Route; label: AnyKey; icon: ReactNode }[] = [
   { route: { name: "history" }, label: "history", icon: <History /> },
   { route: { name: "sessions" }, label: "listeningSessions", icon: <Timer /> },
   { route: { name: "affinity" }, label: "affinity", icon: <Users /> },
+  { route: { name: "wrapped" }, label: "wrapped", icon: <Sparkles /> },
   { route: { name: "liked" }, label: "likedSongs", icon: <Heart /> },
   { route: { name: "playlists" }, label: "playlists", icon: <ListMusic /> },
 ];

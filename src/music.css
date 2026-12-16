@@ -2066,3 +2066,861 @@ button.breakdown-row:hover {
     justify-content: center;
   }
 }
+
+/* --- A year in music (/wrapped) --- */
+
+/* Six palettes, one per slide in turn: three colours each, over a deep base. */
+.wrapped-backdrop {
+  --c1: #7b5cff;
+  --c2: #ff5fa2;
+  --c3: #22d3ee;
+  --base: #120b2e;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--base);
+  transition: background 0.8s;
+}
+.wrapped-backdrop.palette-1 { --c1: #ff8c42; --c2: #ff3d7f; --c3: #ffd23f; --base: #2a0a1c; }
+.wrapped-backdrop.palette-2 { --c1: #3bceac; --c2: #0ead69; --c3: #c6f432; --base: #04231f; }
+.wrapped-backdrop.palette-3 { --c1: #4361ee; --c2: #4cc9f0; --c3: #b5179e; --base: #0b1030; }
+.wrapped-backdrop.palette-4 { --c1: #f72585; --c2: #7209b7; --c3: #ffbe0b; --base: #1d0626; }
+.wrapped-backdrop.palette-5 { --c1: #fb5607; --c2: #ffbe0b; --c3: #3a86ff; --base: #230f04; }
+
+.wrapped-backdrop .blob {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  transition: background 0.8s;
+}
+.wrapped-backdrop .b1 { background: var(--c1); top: -30vmax; left: -20vmax; animation: blob-a 16s ease-in-out infinite alternate; }
+.wrapped-backdrop .b2 { background: var(--c2); bottom: -35vmax; right: -25vmax; animation: blob-b 19s ease-in-out infinite alternate; }
+.wrapped-backdrop .b3 { background: var(--c3); top: 30%; left: 30%; width: 45vmax; height: 45vmax; opacity: 0.35; animation: blob-c 13s ease-in-out infinite alternate; }
+
+/* A little film grain, so the gradients don't band. */
+.wrapped-backdrop .grain {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.08;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.9) 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+  animation: grain 1.2s steps(4) infinite;
+}
+
+@keyframes blob-a { to { transform: translate(25vw, 18vh) scale(1.2); } }
+@keyframes blob-b { to { transform: translate(-22vw, -20vh) scale(1.15); } }
+@keyframes blob-c { to { transform: translate(-30vw, 10vh) scale(0.8); } }
+@keyframes grain { 25% { transform: translate(-1%, 1%); } 50% { transform: translate(1%, -1%); } 75% { transform: translate(-1%, -1%); } }
+
+/* The landing card */
+
+.wrapped-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 300px;
+  border-radius: 16px;
+  color: #fff;
+  cursor: pointer;
+  isolation: isolate;
+}
+
+.wrapped-hero-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 36px 32px;
+  max-width: 520px;
+}
+
+.wrapped-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.wrapped-hero-year {
+  margin: 0;
+  font-size: clamp(72px, 14vw, 140px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+.wrapped-hero-text p {
+  margin: 0;
+  font-size: 15px;
+  opacity: 0.9;
+}
+
+.wrapped-play,
+.wrapped-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 22px;
+  margin-top: 8px;
+  border-radius: 22px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #111;
+  background: #fff;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+
+.wrapped-play:hover,
+.wrapped-pill:hover {
+  transform: scale(1.04);
+}
+
+.wrapped-pill {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  box-shadow: none;
+}
+
+.wrapped-pill.solid {
+  color: #111;
+  background: #fff;
+}
+
+.wrapped-years {
+  align-self: flex-start;
+}
+
+/* The summary: on the page, and the story's last slide */
+
+.wrapped-summary {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px 28px;
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+}
+
+.wrapped-summary h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.wrapped-summary ol {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wrapped-summary li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.wrapped-summary:not(.in-story) li {
+  cursor: pointer;
+}
+
+.wrapped-summary:not(.in-story) li:hover {
+  text-decoration: underline;
+}
+
+.wrapped-summary-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  min-width: 0;
+}
+
+.wrapped-summary-stats {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 36px;
+}
+
+.wrapped-summary-stats b {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.wrapped-genre-name {
+  text-transform: capitalize;
+}
+
+.wrapped-summary-year {
+  position: absolute;
+  right: -6px;
+  bottom: -28px;
+  font-size: 120px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+.wrapped-summary.in-story {
+  width: min(560px, 100%);
+  text-align: left;
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(12px);
+}
+
+.wrapped-summary.in-story h3 {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.wrapped-summary.in-story .wrapped-summary-year {
+  opacity: 0.12;
+}
+
+.wrapped-art {
+  display: block;
+  object-fit: cover;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.wrapped-art.round {
+  border-radius: 50%;
+}
+
+/* The story */
+
+.wrapped-story {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #fff;
+  user-select: none;
+  touch-action: manipulation;
+  outline: none;
+  isolation: isolate;
+}
+
+.wrapped-progress {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 60px;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+}
+
+.wrapped-progress span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.wrapped-progress span.done {
+  background: #fff;
+}
+
+.wrapped-progress i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform-origin: left;
+  animation: progress linear forwards;
+}
+
+.wrapped-progress i.full {
+  animation: none;
+}
+
+.wrapped-story.paused .wrapped-progress i,
+.wrapped-story.paused .wrapped-slide *,
+.wrapped-story.paused .wrapped-slide {
+  animation-play-state: paused;
+}
+
+@keyframes progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.wrapped-close {
+  position: absolute;
+  top: max(4px, calc(env(safe-area-inset-top) - 8px));
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  color: #fff;
+}
+
+.wrapped-close:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.wrapped-slide {
+  position: relative;
+  z-index: 1;
+  width: min(640px, 100%);
+  max-height: 100%;
+  padding: 64px 24px 88px;
+  overflow: hidden;
+}
+
+.wrapped-story-actions {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.wrapped-story-actions > * {
+  pointer-events: auto;
+}
+
+.w-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.w-kicker {
+  margin: 0;
+  font-size: clamp(15px, 2.4vw, 18px);
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.w-lead {
+  margin: 0;
+  font-size: clamp(16px, 3vw, 20px);
+  font-weight: 500;
+  opacity: 0.92;
+  text-wrap: balance;
+}
+
+.w-title {
+  margin: 0;
+  font-size: clamp(30px, 7vw, 52px);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.slide-genres .w-title {
+  text-transform: capitalize;
+}
+
+.w-giant {
+  margin: 0;
+  font-size: clamp(110px, 30vw, 220px);
+  font-weight: 900;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+}
+
+.w-number {
+  font-size: clamp(64px, 17vw, 128px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Numbers catch the light. */
+.shine {
+  background: linear-gradient(100deg, #fff 30%, rgba(255, 255, 255, 0.55) 45%, #fff 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: w-pop 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both, shine 3.2s ease-in-out 1.4s infinite;
+  animation-delay: calc(var(--i, 0) * 120ms + 150ms), 1.6s;
+}
+
+@keyframes shine {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+.w-facts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.w-facts span {
+  padding: 6px 14px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(6px);
+}
+
+/* Entrances, one after the other (--i) */
+
+.w-rise {
+  animation: w-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 120ms + 150ms);
+}
+
+.w-pop {
+  animation: w-pop 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  animation-delay: calc(var(--i, 0) * 120ms + 150ms);
+}
+
+.w-slide-in {
+  animation: w-slide-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 160ms + 200ms);
+}
+
+.w-reveal {
+  animation: w-reveal 1s cubic-bezier(0.6, 0, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 120ms + 150ms);
+}
+
+@keyframes w-rise {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes w-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes w-slide-in {
+  from { opacity: 0; transform: translateX(-60px) rotate(-3deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes w-reveal {
+  from { clip-path: circle(0% at 50% 50%); transform: scale(1.3) rotate(-12deg); }
+  to { clip-path: circle(75% at 50% 50%); transform: none; }
+}
+
+/* The intro: the year sliding by, huge, behind */
+
+.w-marquee {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: -1;
+  display: flex;
+  gap: 0.3em;
+  font-size: 34vh;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0.08;
+  transform: translateY(-50%);
+  animation: marquee 18s linear infinite;
+}
+
+@keyframes marquee {
+  to { transform: translate(-50%, -50%); }
+}
+
+/* Genres */
+
+.w-genres {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, 100%);
+  margin-top: 12px;
+}
+
+.w-genre {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.w-genre span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.w-genre i {
+  display: block;
+  width: var(--w);
+  height: 10px;
+  border-radius: 5px;
+  background: #fff;
+  transform-origin: left;
+  animation: grow-x 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 120ms + 300ms);
+}
+
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+}
+
+/* The top artist: a portrait with a pulsing ring */
+
+.w-portrait {
+  position: relative;
+  margin: 8px 0;
+}
+
+.w-ring {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.7);
+  animation: ring 2.4s ease-out 1s infinite;
+}
+
+@keyframes ring {
+  from { transform: scale(0.9); opacity: 1; }
+  to { transform: scale(1.35); opacity: 0; }
+}
+
+/* Lists of five */
+
+.w-list-slide {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.w-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.w-list li {
+  display: grid;
+  grid-template-columns: 40px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(6px);
+}
+
+.w-list li:first-child {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.w-rank {
+  font-size: 30px;
+  font-weight: 900;
+  text-align: center;
+  opacity: 0.9;
+}
+
+.w-list-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.w-list-text b,
+.w-list-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.w-list-text b {
+  font-size: 17px;
+}
+
+.w-list-text span {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+/* The top song: a record sliding out of its sleeve, spinning */
+
+.w-vinyl-wrap {
+  position: relative;
+  width: 300px;
+  height: 200px;
+  margin: 4px 0 8px;
+}
+
+.w-sleeve {
+  position: absolute;
+  left: 10px;
+  top: 5px;
+  z-index: 1;
+}
+
+.w-vinyl {
+  position: absolute;
+  left: 100px;
+  top: 0;
+  width: 200px;
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 47px, rgba(255, 255, 255, 0.08) 48px, transparent 49px),
+    repeating-radial-gradient(circle, #111 0 2px, #1c1c1c 2px 4px);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+  animation: vinyl-out 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s both, spin 3.5s linear 1.4s infinite;
+}
+
+.w-vinyl .wrapped-art {
+  box-shadow: none;
+}
+
+@keyframes vinyl-out {
+  from { transform: translateX(-90px); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* The top album: tilted in space, floating */
+
+.w-tilt {
+  perspective: 800px;
+  margin: 8px 0;
+}
+
+.w-tilt .wrapped-art {
+  animation: float 6s ease-in-out 1s infinite alternate;
+  transform: rotateY(-14deg) rotateX(6deg);
+  border-radius: 10px;
+}
+
+@keyframes float {
+  to { transform: rotateY(14deg) rotateX(-4deg) translateY(-10px); }
+}
+
+/* The year's rhythm: bars growing month by month */
+
+.w-months {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  align-items: end;
+  gap: 6px;
+  width: min(420px, 100%);
+  height: 150px;
+  margin: 16px 0 4px;
+}
+
+.w-months span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 100%;
+}
+
+.w-months i {
+  display: block;
+  width: 100%;
+  height: var(--h);
+  border-radius: 4px 4px 2px 2px;
+  background: rgba(255, 255, 255, 0.45);
+  transform-origin: bottom;
+  animation: grow-y 0.9s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 200ms);
+}
+
+.w-months .peak i {
+  background: #fff;
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.6);
+}
+
+.w-months small {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+@keyframes grow-y {
+  from { transform: scaleY(0); }
+}
+
+/* Discoveries */
+
+.w-bubbles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 14px;
+}
+
+.w-bubble {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 110px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.w-bubble span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.w-bubble .wrapped-art {
+  animation: bob 3s ease-in-out infinite alternate;
+}
+
+.w-bubble:nth-child(2) .wrapped-art { animation-delay: -1s; }
+.w-bubble:nth-child(3) .wrapped-art { animation-delay: -2s; }
+
+@keyframes bob {
+  to { transform: translateY(-8px); }
+}
+
+/* The end: confetti */
+
+.w-outro {
+  gap: 18px;
+}
+
+.wrapped-confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wrapped-confetti span {
+  position: absolute;
+  top: -20px;
+  left: var(--x);
+  width: var(--s);
+  height: calc(var(--s) * 0.45);
+  border-radius: 1px;
+  background: var(--c);
+  animation: confetti var(--t) cubic-bezier(0.25, 0.4, 0.6, 1) var(--d) both;
+}
+
+@keyframes confetti {
+  from { transform: translate(0, 0) rotate(0); opacity: 1; }
+  to { transform: translate(calc(var(--s) * 4), 110vh) rotate(var(--r)); opacity: 0.8; }
+}
+
+@media (max-width: 760px) {
+  .wrapped-hero-text {
+    padding: 28px 22px;
+  }
+
+  .wrapped-summary {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px;
+  }
+
+  .wrapped-summary-cover {
+    justify-self: center;
+  }
+
+  .wrapped-summary.in-story .wrapped-summary-cover {
+    display: none;
+  }
+
+  .wrapped-summary-stats b {
+    font-size: 20px;
+  }
+
+  .w-vinyl-wrap {
+    transform: scale(0.85);
+  }
+}
+
+/* Reduce motion: everything in its place, nothing moving. */
+@media (prefers-reduced-motion: reduce) {
+  .wrapped-backdrop .blob,
+  .wrapped-backdrop .grain,
+  .w-marquee,
+  .w-ring,
+  .w-vinyl,
+  .w-tilt .wrapped-art,
+  .w-bubble .wrapped-art,
+  .wrapped-confetti {
+    animation: none !important;
+  }
+
+  .wrapped-confetti {
+    display: none;
+  }
+
+  .w-rise,
+  .w-pop,
+  .w-slide-in,
+  .w-reveal,
+  .shine,
+  .w-genre i,
+  .w-months i {
+    animation: w-fade 0.4s both !important;
+  }
+
+  .w-vinyl {
+    transform: none;
+  }
+}
+
+@keyframes w-fade {
+  from { opacity: 0; }
+}
+
+/* The last slide can be taller than a small phone: it scrolls (it doesn't advance by itself). */
+.wrapped-slide.slide-outro {
+  overflow-y: auto;
+  scrollbar-width: none;
+}

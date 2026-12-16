@@ -15,6 +15,7 @@ export type Route =
   | { name: "liked" }
   | { name: "playlists" }
   | { name: "playlist"; id: string }
+  | { name: "wrapped"; year?: number }
   | { name: "artist"; id: string }
   | { name: "album"; id: string }
   | { name: "track"; id: string };
@@ -29,6 +30,7 @@ export function parseRoute(path: string): Route {
   if (a === "all") return { name: "all" };
   if (a === "sessions") return { name: "sessions" };
   if (a === "affinity" || (a === "collaborative" && b === "affinity")) return { name: "affinity" };
+  if (a === "wrapped") return { name: "wrapped", year: /^\d{4}$/.test(b ?? "") ? Number(b) : undefined };
   if (a === "liked") return { name: "liked" };
   if (a === "playlists") return { name: "playlists" };
   if (a === "playlist" && b) return { name: "playlist", id: b };
@@ -54,6 +56,8 @@ export function routePath(r: Route): string {
       return "/sessions";
     case "affinity":
       return "/affinity";
+    case "wrapped":
+      return r.year ? `/wrapped/${r.year}` : "/wrapped";
     case "liked":
       return "/liked";
     case "playlists":

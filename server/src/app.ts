@@ -17,6 +17,7 @@ import { ARTIST, TIMESPLITS, varietyPer, type Timesplit } from "./stats.ts";
 import { deleteUser } from "./routes.ts";
 import { pollStats, pollUser } from "./spotify/poller.ts";
 import { syncLibrary } from "./spotify/library.ts";
+import { wrapped, wrappedYears } from "./wrapped.ts";
 import { artistSongs, likedSongs, orderPlaylists, pinPlaylist, playlistDetail, playlistsOf } from "./library.ts";
 import { tzOf, type User } from "./users.ts";
 
@@ -155,6 +156,17 @@ appRoutes.put("/playlists/order", requireUser, async (c) => {
   if (!Array.isArray(ids) || ids.length > 2000 || !ids.every((x) => typeof x === "string" && x.length <= 100)) throw bad("Give the playlists' ids in order");
   await orderPlaylists(c.get("user"), ids as string[]);
   return c.body(null, 204);
+});
+
+// --- A year in music ---
+
+appRoutes.get("/wrapped/years", requireUserOrGuest, async (c) => c.json(await wrappedYears(c.get("user"))));
+
+appRoutes.get("/wrapped/:year", requireUserOrGuest, async (c) => {
+  const year = Number(c.req.param("year"));
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) throw bad("Invalid year");
+  const found = await wrapped(c.get("user"), year);
+  return found ? c.json(found) : c.body(null, 404);
 });
 
 /** Reads liked songs and playlists from Spotify now instead of waiting for the next round. */
