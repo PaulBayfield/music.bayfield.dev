@@ -245,6 +245,8 @@ export interface Song {
 export interface AlbumSongs {
   album: Song["album"];
   count: number;
+  /** Songs of it you liked (played or not). */
+  liked: number;
   ms: number;
   last: string | null;
   songs: Song[];

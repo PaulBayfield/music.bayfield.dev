@@ -44,31 +44,46 @@ const out = (r: SongRow, extra: Record<string, unknown> = {}): Record<string, un
 // --- An artist's songs ---
 
 /**
- * Every song you played whose main artist this is, grouped by album: the albums most played
- * first, each one's songs in the album's order.
+ * Every song whose main artist this is that you played or liked, grouped by album: the albums
+ * most played first, each one's songs in the album's order. Liked songs you never played come with
+ * no plays (one per song: not when you played it under another id, nor twice for two liked ids).
  */
 export async function artistSongs(u: User, artistId: string) {
-  const rows = await sql<(SongRow & { albumId: string; first: Date })[]>`
-    SELECT ${SONG()} AS song, g.count, g.ms, g.first, g.last, ${LIKED(u)} AS liked, t.album AS album_id
-    FROM (SELECT p.track_id, count(*)::int AS count, sum(p.duration_ms)::float8 AS ms, min(p.played_at) AS first, max(p.played_at) AS last
-          FROM plays p WHERE p.user_id = ${u.id} AND p.primary_artist_id = ${artistId} GROUP BY p.track_id) g
-    JOIN tracks t ON t.id = g.track_id LEFT JOIN albums a ON a.id = t.album`;
+  const [played, likedOnly] = await Promise.all([
+    sql<(SongRow & { albumId: string; first: Date | null })[]>`
+      SELECT ${SONG()} AS song, g.count, g.ms, g.first, g.last, ${LIKED(u)} AS liked, t.album AS album_id
+      FROM (SELECT p.track_id, count(*)::int AS count, sum(p.duration_ms)::float8 AS ms, min(p.played_at) AS first, max(p.played_at) AS last
+            FROM plays p WHERE p.user_id = ${u.id} AND p.primary_artist_id = ${artistId} GROUP BY p.track_id) g
+      JOIN tracks t ON t.id = g.track_id LEFT JOIN albums a ON a.id = t.album`,
+    sql<(SongRow & { albumId: string; first: Date | null })[]>`
+      WITH heard AS (
+        SELECT DISTINCT lower(pt.name) AS name
+        FROM (SELECT DISTINCT p.track_id FROM plays p WHERE p.user_id = ${u.id} AND p.primary_artist_id = ${artistId}) x
+        JOIN tracks pt ON pt.id = x.track_id)
+      SELECT DISTINCT ON (lower(t.name)) ${SONG()} AS song, 0 AS count, 0::float8 AS ms, NULL::timestamptz AS first,
+        NULL::timestamptz AS last, true AS liked, t.album AS album_id
+      FROM liked_tracks l JOIN tracks t ON t.id = l.track_id LEFT JOIN albums a ON a.id = t.album
+      WHERE l.user_id = ${u.id} AND t.artists[1] = ${artistId} AND lower(t.name) NOT IN (SELECT name FROM heard)
+      ORDER BY lower(t.name), l.added_at DESC`,
+  ]);
+  const rows = [...played, ...likedOnly];
 
-  const albums = new Map<string, { album: unknown; count: number; ms: number; last: Date | null; songs: ReturnType<typeof out>[] }>();
+  const albums = new Map<string, { album: unknown; count: number; ms: number; last: Date | null; liked: number; songs: ReturnType<typeof out>[] }>();
   for (const r of rows) {
     let group = albums.get(r.albumId);
     if (!group) {
-      group = { album: (r.song as { album: unknown }).album, count: 0, ms: 0, last: null, songs: [] };
+      group = { album: (r.song as { album: unknown }).album, count: 0, ms: 0, last: null, liked: 0, songs: [] };
       albums.set(r.albumId, group);
     }
     group.count += r.count;
     group.ms += r.ms;
+    if (r.liked) group.liked++;
     if (r.last && (!group.last || r.last > group.last)) group.last = r.last;
     group.songs.push(out(r, { first: r.first }));
   }
   const order = (s: Record<string, unknown>) => Number(s.disc_number ?? 1) * 1000 + Number(s.track_number ?? 0);
   for (const g of albums.values()) g.songs.sort((a, b) => order(a) - order(b));
-  return [...albums.values()].sort((a, b) => b.count - a.count);
+  return [...albums.values()].sort((a, b) => b.count - a.count || b.liked - a.liked);
 }
 
 // --- Liked songs ---

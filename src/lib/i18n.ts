@@ -321,6 +321,7 @@ const en = {
   // Your library: an artist's songs, liked songs, playlists
   allSongs: "All your songs",
   songsOnAlbumsN: "{songs} songs on {albums} releases",
+  likedN: "{n} liked",
   likedOnly: "Liked only",
   sortAlbums: "Order of the albums",
   sortBy: "Sort by",
@@ -694,6 +695,7 @@ const fr: Record<StringKey, string> = {
   wrappedPlaylistName: "Mon année {year} en musique",
   allSongs: "Tous vos titres",
   songsOnAlbumsN: "{songs} titres sur {albums} sorties",
+  likedN: "{n} likés",
   likedOnly: "Titres likés",
   sortAlbums: "Ordre des albums",
   sortBy: "Trier par",

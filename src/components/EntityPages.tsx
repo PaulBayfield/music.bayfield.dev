@@ -126,7 +126,7 @@ function BestPeriod({ periods }: { periods: { _id: { year: number; month: number
   return <Stat label={t("bestMonth")} value={month} sub={t("bestMonthHint", { n: f.number(best.count), share: f.percent(best.count / best.total) })} />;
 }
 
-function Never({ kind, title }: { kind: Kind; title: string }) {
+function Never({ kind, title, children }: { kind: Kind; title: string; children?: ReactNode }) {
   const { t } = useSettings();
   return (
     <>
@@ -135,6 +135,7 @@ function Never({ kind, title }: { kind: Kind; title: string }) {
         <div className="empty-state">
           <p>{t(kind === "artist" ? "neverListenedArtist" : "neverListenedTrack")}</p>
         </div>
+        {children}
       </div>
     </>
   );
@@ -163,7 +164,14 @@ export function ArtistPage({ id }: { id: string }) {
   const fallback = useApi<Artist[]>(req.data && "code" in req.data ? `/artist/${encodeURIComponent(id)}` : null).data;
   const s = req.data;
   if (!s) return <Loading error={req.error} />;
-  if ("code" in s) return <Never kind="artist" title={fallback?.[0]?.name ?? ""} />;
+  if ("code" in s) {
+    // Never played, but maybe liked: those songs still show.
+    return (
+      <Never kind="artist" title={fallback?.[0]?.name ?? ""}>
+        <ArtistSongs id={id} />
+      </Never>
+    );
+  }
   const hidden = me.settings.blacklistedArtists.includes(id);
 
   const toggleHidden = async () => {
@@ -286,13 +294,17 @@ function ArtistSongs({ id }: { id: string }) {
   }, [albums, order, likedOnly]);
   if (!albums?.length) return null;
   const songs = albums.reduce((n, g) => n + g.songs.length, 0);
-  const anyLiked = albums.some((g) => g.songs.some((s) => s.liked));
+  const liked = albums.reduce((n, g) => n + g.liked, 0);
+  const anyLiked = liked > 0;
 
   return (
     <section className="card artist-songs">
       <div className="card-head">
         <span className="card-title">{t("allSongs")}</span>
-        <span className="card-hint">{t("songsOnAlbumsN", { songs: f.number(songs), albums: f.number(albums.length) })}</span>
+        <span className="card-hint">
+          {t("songsOnAlbumsN", { songs: f.number(songs), albums: f.number(albums.length) })}
+          {anyLiked && ` · ${t("likedN", { n: f.number(liked) })}`}
+        </span>
         <div className="card-tools">
           {(anyLiked || me.access.library) && (
             <button
@@ -336,8 +348,14 @@ function ArtistSongs({ id }: { id: string }) {
                 </span>
               </span>
               <span className="media-numbers">
-                <b>{t("playsN", { n: f.number(g.count) })}</b>
-                <span>{f.duration(g.ms / 1000)}</span>
+                {g.count > 0 ? (
+                  <>
+                    <b>{t("playsN", { n: f.number(g.count) })}</b>
+                    <span>{f.duration(g.ms / 1000)}</span>
+                  </>
+                ) : (
+                  <span>{t("neverPlayed")}</span>
+                )}
               </span>
             </div>
             <SongList songs={g.songs} mode="album" resetKey={String(likedOnly)} />
