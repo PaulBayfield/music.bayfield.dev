@@ -16,6 +16,8 @@ import { itemTimeline } from "./entities.ts";
 import { ARTIST, TIMESPLITS, varietyPer, type Timesplit } from "./stats.ts";
 import { deleteUser } from "./routes.ts";
 import { pollStats, pollUser } from "./spotify/poller.ts";
+import { syncLibrary } from "./spotify/library.ts";
+import { artistSongs, likedSongs, playlistDetail, playlistsOf } from "./library.ts";
 import { tzOf, type User } from "./users.ts";
 
 export const appRoutes = new Hono<AppEnv>();
@@ -126,6 +128,27 @@ appRoutes.get("/timeline/:type/:id", requireUserOrGuest, async (c) => {
   const type = c.req.param("type");
   if (type !== "track" && type !== "album" && type !== "artist") throw bad("Unknown type");
   return c.json(await itemTimeline(c.get("user"), type, c.req.param("id"), c.req.query("unit") === "day" ? "day" : "month"));
+});
+
+// --- Your library: an artist's songs, liked songs, playlists ---
+
+/** Every song you played of an artist, by album. */
+appRoutes.get("/artist/:id/songs", requireUserOrGuest, async (c) => c.json(await artistSongs(c.get("user"), c.req.param("id"))));
+
+appRoutes.get("/liked", requireUserOrGuest, async (c) => c.json(await likedSongs(c.get("user"))));
+
+appRoutes.get("/playlists", requireUserOrGuest, async (c) => c.json(await playlistsOf(c.get("user"))));
+
+appRoutes.get("/playlist/:id", requireUserOrGuest, async (c) => {
+  const found = await playlistDetail(c.get("user"), c.req.param("id"));
+  return found ? c.json(found) : c.body(null, 404);
+});
+
+/** Reads liked songs and playlists from Spotify now instead of waiting for the next round. */
+appRoutes.post("/library/sync", requireUser, async (c) => {
+  rateLimit(c, "library-sync", 4, 60_000);
+  await syncLibrary(c.get("user").id);
+  return c.body(null, 204);
 });
 
 /** Different artists, songs and albums per period (start, end, timeSplit as on the /spotify routes). */

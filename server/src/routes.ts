@@ -176,7 +176,11 @@ ysRoutes.delete("/account/:id", requireUser, requireAdmin, async (c) => {
 /** Deletes a user and their history, then the catalog entries nobody played. */
 export async function deleteUser(id: string) {
   await sql`DELETE FROM users WHERE id = ${id}`;
-  await sql`DELETE FROM tracks t WHERE NOT EXISTS (SELECT 1 FROM plays p WHERE p.track_id = t.id)`;
+  // Others' liked songs and playlists point at tracks too.
+  await sql`
+    DELETE FROM tracks t WHERE NOT EXISTS (SELECT 1 FROM plays p WHERE p.track_id = t.id)
+      AND NOT EXISTS (SELECT 1 FROM liked_tracks l WHERE l.track_id = t.id)
+      AND NOT EXISTS (SELECT 1 FROM playlist_tracks pt WHERE pt.track_id = t.id)`;
   await sql`DELETE FROM albums a WHERE NOT EXISTS (SELECT 1 FROM tracks t WHERE t.album = a.id)`;
   await sql`
     DELETE FROM artists ar WHERE NOT EXISTS (SELECT 1 FROM tracks t WHERE ar.id = ANY(t.artists))

@@ -13,11 +13,38 @@ import { AllStats } from "./components/AllStats";
 import { TopPage } from "./components/TopPage";
 import { AlbumPage, ArtistPage, TrackPage } from "./components/EntityPages";
 import { AffinityPage, HistoryPage, SessionsPage } from "./components/OtherPages";
+import { LikedPage, PlaylistPage, PlaylistsPage } from "./components/LibraryPages";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { PlaylistDialog } from "./components/PlaylistDialog";
 import { TabBar } from "./components/TabBar";
 import { useCatalogLookup, useSearch } from "./components/search";
 import { useSettingsPages, useShortcuts } from "./components/settings/pages";
+
+const RECONNECT_DISMISSED = "music.reconnectDismissed";
+
+/** Accounts connected before liked songs and playlists: Spotify needs them to sign in again to allow them. */
+function ReconnectBanner({ me }: { me: Me }) {
+  const { t } = useSettings();
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem(RECONNECT_DISMISSED) === "1");
+  if (dismissed || (me.access.library !== false && me.access.playlists !== false)) return null;
+  return (
+    <div className="banner">
+      {t("reconnectBanner")}{" "}
+      <a className="link-button" href="/api/oauth/spotify">
+        {t("signInWithSpotify")}
+      </a>{" "}
+      <button
+        className="link-button"
+        onClick={() => {
+          localStorage.setItem(RECONNECT_DISMISSED, "1");
+          setDismissed(true);
+        }}
+      >
+        {t("notNow")}
+      </button>
+    </div>
+  );
+}
 
 export default function App() {
   return (
@@ -124,6 +151,7 @@ function Shell({ me, reloadMe, signOut }: { me: Me; reloadMe: () => void; signOu
                 </a>
               </div>
             )}
+            {!guest && me.spotifyLinked && <ReconnectBanner me={me} />}
             {guest && <div className="banner">{t("publicViewBanner", { name: me.username })}</div>}
           </>
         }
@@ -138,6 +166,12 @@ function Shell({ me, reloadMe, signOut }: { me: Me; reloadMe: () => void; signOu
           <AlbumPage id={r.id} key={r.id} />
         ) : r.name === "track" ? (
           <TrackPage id={r.id} key={r.id} />
+        ) : r.name === "liked" ? (
+          <LikedPage />
+        ) : r.name === "playlists" ? (
+          <PlaylistsPage />
+        ) : r.name === "playlist" ? (
+          <PlaylistPage id={r.id} key={r.id} />
         ) : r.name === "all" ? (
           <AllStats />
         ) : r.name === "history" ? (

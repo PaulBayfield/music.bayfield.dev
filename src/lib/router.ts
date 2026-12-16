@@ -12,6 +12,9 @@ export type Route =
   | { name: "history" }
   | { name: "sessions" }
   | { name: "affinity" }
+  | { name: "liked" }
+  | { name: "playlists" }
+  | { name: "playlist"; id: string }
   | { name: "artist"; id: string }
   | { name: "album"; id: string }
   | { name: "track"; id: string };
@@ -26,6 +29,9 @@ export function parseRoute(path: string): Route {
   if (a === "all") return { name: "all" };
   if (a === "sessions") return { name: "sessions" };
   if (a === "affinity" || (a === "collaborative" && b === "affinity")) return { name: "affinity" };
+  if (a === "liked") return { name: "liked" };
+  if (a === "playlists") return { name: "playlists" };
+  if (a === "playlist" && b) return { name: "playlist", id: b };
   if (a === "artist" && b) return { name: "artist", id: b };
   if (a === "album" && b) return { name: "album", id: b };
   if (a === "song" && b) return { name: "track", id: b };
@@ -48,6 +54,12 @@ export function routePath(r: Route): string {
       return "/sessions";
     case "affinity":
       return "/affinity";
+    case "liked":
+      return "/liked";
+    case "playlists":
+      return "/playlists";
+    case "playlist":
+      return `/playlist/${encodeURIComponent(r.id)}`;
     case "artist":
       return `/artist/${encodeURIComponent(r.id)}`;
     case "album":

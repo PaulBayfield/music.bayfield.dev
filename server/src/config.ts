@@ -68,9 +68,19 @@ export const spotify =
           "user-read-playback-state",
           "playlist-modify-private",
           "playlist-modify-public",
+          // Liked songs, and the playlists you made or follow.
+          "user-library-read",
+          "playlist-read-private",
+          "playlist-read-collaborative",
         ].join(" "),
       }
     : null;
+
+/** The scopes each feature needs: accounts connected before one was added must sign in again for it. */
+export const FEATURE_SCOPES = {
+  library: ["user-library-read"],
+  playlists: ["playlist-read-private", "playlist-read-collaborative"],
+} as const;
 
 /** How often each user's recently played tracks are fetched. Spotify only keeps the last 50. */
 export const POLL_INTERVAL_SECONDS = Math.max(30, Number(process.env.POLL_INTERVAL_SECONDS ?? 120));

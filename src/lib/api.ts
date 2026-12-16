@@ -103,6 +103,10 @@ export interface Me {
   weekStart: 0 | 1;
   spotifyLinked: boolean;
   pollError: string | null;
+  /** What Spotify lets the app read: false means sign in again, null not known yet. */
+  access: { library: boolean | null; playlists: boolean | null };
+  likedSyncedAt: string | null;
+  playlistsSyncedAt: string | null;
   createdAt: string;
   guest: boolean;
 }
@@ -212,6 +216,60 @@ export interface Playlist {
   id: string;
   name: string;
   images?: Image[];
+}
+
+/** A song in your library's lists (an artist's songs, liked songs, a playlist), with what you played of it. */
+export interface Song {
+  id: string;
+  name: string;
+  duration_ms: number;
+  disc_number: number;
+  track_number: number;
+  explicit: boolean;
+  artists: { id: string; name: string }[];
+  album: { id: string | null; name: string | null; images: Image[] | null; release_date: string | null; album_type: string | null };
+  count: number;
+  ms: number;
+  last: string | null;
+  liked: boolean;
+  /** An artist's songs: the first play. */
+  first?: string;
+  /** Liked songs and playlists: when it was added. */
+  added_at?: string | null;
+  /** A playlist: its place, and the plays started from this playlist. */
+  position?: number;
+  from_here?: number;
+}
+
+/** An artist's songs on one album. */
+export interface AlbumSongs {
+  album: Song["album"];
+  count: number;
+  ms: number;
+  last: string | null;
+  songs: Song[];
+}
+
+/** A playlist in your Spotify library. */
+export interface LibraryPlaylist {
+  id: string;
+  name: string;
+  description: string;
+  ownerId: string;
+  ownerName: string;
+  images: Image[];
+  externalUrls: Record<string, string>;
+  collaborative: boolean;
+  public: boolean | null;
+  total: number;
+  /** You made it. */
+  mine: boolean;
+  /** Spotify gave its songs (your own and collaborative playlists only). */
+  hasSongs: boolean;
+  /** Plays started from it, since the app started keeping where plays come from. */
+  contextPlays: number;
+  contextMs: number;
+  contextLast: string | null;
 }
 
 /** Rows of /spotify/top/sessions. */

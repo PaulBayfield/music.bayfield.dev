@@ -97,6 +97,8 @@ export async function storeTracks(client: SpotifyClient | null, tracks: SpotifyT
 export interface PlayInput {
   track: SpotifyTrack;
   playedAt: Date;
+  /** The playlist or album it was played from (spotify:playlist:…), when Spotify says. */
+  context?: string | null;
 }
 
 /**
@@ -123,15 +125,16 @@ export async function storePlays(userId: string, plays: PlayInput[], windowSecon
       artist_ids: p.track.artists.map((a) => a.id).filter(Boolean),
       duration_ms: p.track.duration_ms ?? 0,
       played_at: p.playedAt.toISOString(),
+      context_uri: p.context ?? null,
     });
   }
   const window = `${windowSeconds} seconds`;
   const inserted = await sql<{ playedAt: Date }[]>`
-    INSERT INTO plays (user_id, track_id, album_id, primary_artist_id, artist_ids, duration_ms, played_at, blacklisted)
+    INSERT INTO plays (user_id, track_id, album_id, primary_artist_id, artist_ids, duration_ms, played_at, blacklisted, context_uri)
     SELECT ${userId}, x.track_id, x.album_id, x.primary_artist_id, x.artist_ids, x.duration_ms, x.played_at,
-           x.primary_artist_id = ANY(u.blacklisted_artists)
+           x.primary_artist_id = ANY(u.blacklisted_artists), x.context_uri
     FROM jsonb_to_recordset(${asJson(rows)}::jsonb)
-      AS x(track_id text, album_id text, primary_artist_id text, artist_ids text[], duration_ms integer, played_at timestamptz)
+      AS x(track_id text, album_id text, primary_artist_id text, artist_ids text[], duration_ms integer, played_at timestamptz, context_uri text)
     CROSS JOIN users u
     WHERE u.id = ${userId}
       AND NOT EXISTS (

@@ -17,6 +17,7 @@ import { appRoutes } from "./app.ts";
 import { importRoutes, failInterruptedImports } from "./importer.ts";
 import { oauthRoutes } from "./spotify/oauth.ts";
 import { pollStats, startPoller } from "./spotify/poller.ts";
+import { startLibrarySync } from "./spotify/library.ts";
 
 await migrate();
 await failInterruptedImports();
@@ -128,6 +129,7 @@ if (indexHtml) {
 }
 
 startPoller();
+startLibrarySync();
 
 // Expired sessions and sign-in attempts, once an hour.
 setInterval(

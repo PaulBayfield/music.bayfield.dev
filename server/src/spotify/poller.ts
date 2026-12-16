@@ -25,7 +25,7 @@ export async function pollUser(userId: string): Promise<number> {
     );
     const added = await storePlays(
       userId,
-      items.map((i) => ({ track: i.track, playedAt: new Date(i.played_at) })),
+      items.map((i) => ({ track: i.track, playedAt: new Date(i.played_at), context: i.context?.uri ?? null })),
     );
     await sql`UPDATE users SET last_timestamp = ${startedAt}, poll_error = NULL WHERE id = ${userId}`;
     if (added) console.log(`[poll] ${u.username}: ${added} new play(s)`);

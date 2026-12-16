@@ -1,7 +1,7 @@
 // Music's results in the search palette (Ctrl+K): the pages, then (from 3 characters, once typing
 // pauses) artists, songs and albums from YourSpotify's /search. The shell adds the settings pages.
 
-import { BarChart, Disc, Heart, History, Home, Mic, Music, Timer } from "@paulbayfield/ui";
+import { BarChart, Disc, Heart, History, Home, ListMusic, Mic, Music, Timer, Users } from "@paulbayfield/ui";
 import { useCallback, type ReactNode } from "react";
 import { api, type SearchLookup, type SearchResult, type SearchSource } from "@paulbayfield/ui";
 import type { Album, Artist, Track } from "../lib/api";
@@ -19,7 +19,9 @@ const PAGES: [AnyKey, ReactNode, Route][] = [
   ["topAlbums", <Disc size={16} />, { name: "albums" }],
   ["history", <History size={16} />, { name: "history" }],
   ["listeningSessions", <Timer size={16} />, { name: "sessions" }],
-  ["affinity", <Heart size={16} />, { name: "affinity" }],
+  ["affinity", <Users size={16} />, { name: "affinity" }],
+  ["likedSongs", <Heart size={16} />, { name: "liked" }],
+  ["playlists", <ListMusic size={16} />, { name: "playlists" }],
 ];
 
 type Found = { artists: Artist[]; tracks: (Track & { full_album?: Album; full_artists?: Artist[] })[]; albums: (Album & { full_artists?: Artist[] })[] };

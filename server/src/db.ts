@@ -155,6 +155,58 @@ const MIGRATIONS: string[] = [
   /* each device picks how long it stays signed in without activity */ `
   ALTER TABLE sessions ADD COLUMN idle_days integer NOT NULL DEFAULT 30;
   `,
+  /* liked songs, playlists, and where each play came from */ `
+  -- The scopes the user granted, space-separated; NULL until Spotify next sends a token.
+  ALTER TABLE users ADD COLUMN granted_scopes text;
+  -- The last complete pass over liked songs (the one that also notices unliked songs).
+  ALTER TABLE users ADD COLUMN liked_synced_at timestamptz;
+  ALTER TABLE users ADD COLUMN playlists_synced_at timestamptz;
+
+  -- The playlist or album a play was started from (Spotify's context), when it says so.
+  -- Plays collected before this column existed, and imported ones, have none.
+  ALTER TABLE plays ADD COLUMN context_uri text;
+  CREATE INDEX plays_user_context ON plays(user_id, context_uri, played_at) WHERE context_uri IS NOT NULL;
+
+  CREATE TABLE liked_tracks (
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    track_id text NOT NULL,
+    added_at timestamptz NOT NULL,
+    PRIMARY KEY (user_id, track_id)
+  );
+  CREATE INDEX liked_tracks_added ON liked_tracks(user_id, added_at DESC);
+
+  -- Each user's library of playlists: theirs and the ones they follow.
+  CREATE TABLE playlists (
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id text NOT NULL,
+    name text NOT NULL,
+    description text NOT NULL DEFAULT '',
+    owner_id text NOT NULL,
+    owner_name text NOT NULL DEFAULT '',
+    images jsonb NOT NULL DEFAULT '[]',
+    external_urls jsonb NOT NULL DEFAULT '{}',
+    collaborative boolean NOT NULL DEFAULT false,
+    public boolean,
+    total integer NOT NULL DEFAULT 0,
+    -- Its place in the user's library, as Spotify lists it.
+    position integer NOT NULL DEFAULT 0,
+    snapshot_id text NOT NULL DEFAULT '',
+    -- The snapshot whose songs are in playlist_tracks (NULL: never fetched, or Spotify won't give them).
+    tracks_snapshot_id text,
+    PRIMARY KEY (user_id, id)
+  );
+
+  CREATE TABLE playlist_tracks (
+    user_id text NOT NULL,
+    playlist_id text NOT NULL,
+    position integer NOT NULL,
+    track_id text NOT NULL,
+    added_at timestamptz,
+    PRIMARY KEY (user_id, playlist_id, position),
+    FOREIGN KEY (user_id, playlist_id) REFERENCES playlists(user_id, id) ON DELETE CASCADE
+  );
+  CREATE INDEX playlist_tracks_track ON playlist_tracks(user_id, track_id);
+  `,
 ];
 
 export async function migrate() {

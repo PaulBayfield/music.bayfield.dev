@@ -1,4 +1,4 @@
-import { addDays, today, useApi, zonedMidnight, BarChart, Disc, Heart, History, Home, Mic, Music, Timer } from "@paulbayfield/ui";
+import { addDays, today, useApi, zonedMidnight, BarChart, Disc, Heart, History, Home, ListMusic, Mic, Music, Timer, Users } from "@paulbayfield/ui";
 import type { ReactNode } from "react";
 import { query as qs, type TopItem } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -15,7 +15,9 @@ const PAGES: { route: Route; label: AnyKey; icon: ReactNode }[] = [
   { route: { name: "albums" }, label: "topAlbums", icon: <Disc /> },
   { route: { name: "history" }, label: "history", icon: <History /> },
   { route: { name: "sessions" }, label: "listeningSessions", icon: <Timer /> },
-  { route: { name: "affinity" }, label: "affinity", icon: <Heart /> },
+  { route: { name: "affinity" }, label: "affinity", icon: <Users /> },
+  { route: { name: "liked" }, label: "likedSongs", icon: <Heart /> },
+  { route: { name: "playlists" }, label: "playlists", icon: <ListMusic /> },
 ];
 
 /** Music's rows in the shared sidebar: the pages, then your artists of the last four weeks. */
@@ -32,7 +34,7 @@ export function MusicSidebar() {
     <>
       <nav className="sidebar-nav">
         {PAGES.filter((p) => !(guest && p.route.name === "affinity")).map((p) => (
-          <button key={p.route.name} className={`sidebar-row${route.name === p.route.name ? " active" : ""}`} onClick={() => navigate(p.route)}>
+          <button key={p.route.name} className={`sidebar-row${route.name === p.route.name || (p.route.name === "playlists" && route.name === "playlist") ? " active" : ""}`} onClick={() => navigate(p.route)}>
             {p.icon}
             <span className="row-label">{t(p.label)}</span>
           </button>

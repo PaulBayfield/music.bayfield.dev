@@ -1,0 +1,122 @@
+// What the app shows of your Spotify library: every song you played of an artist (by album),
+// your liked songs and your playlists, each song with what you listened to of it.
+//
+// Spotify gives the same song several ids (the album's and the single's, a regional version…), and
+// "recently played" doesn't always use the one in your library. So a song counts as liked, and its
+// plays count, when another id has the same name and main artist.
+
+import { sql } from "./db.ts";
+import type { User } from "./users.ts";
+
+/** A song, small: what the lists show. */
+const SONG = (t = "t", a = "a") => sql`jsonb_build_object(
+  'id', ${sql(t)}.id, 'name', ${sql(t)}.name, 'duration_ms', ${sql(t)}.duration_ms,
+  'disc_number', ${sql(t)}.disc_number, 'track_number', ${sql(t)}.track_number, 'explicit', ${sql(t)}.explicit,
+  'artists', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', ar.id, 'name', ar.name) ORDER BY x.ord), '[]')
+              FROM unnest(${sql(t)}.artists) WITH ORDINALITY x(id, ord) JOIN artists ar ON ar.id = x.id),
+  'album', jsonb_build_object('id', ${sql(a)}.id, 'name', ${sql(a)}.name, 'images', ${sql(a)}.images,
+                              'release_date', ${sql(a)}.release_date, 'album_type', ${sql(a)}.album_type))`;
+
+/** The same song: the same main artist and name (case aside). */
+const SAME = (other: string, t = "t") =>
+  sql`${sql(other)}.artists[1] = ${sql(t)}.artists[1] AND lower(${sql(other)}.name) = lower(${sql(t)}.name)`;
+
+/** Liked, under this id or another one of the same song. */
+const LIKED = (u: User, t = "t") => sql`EXISTS (
+  SELECT 1 FROM tracks lt JOIN liked_tracks l ON l.user_id = ${u.id} AND l.track_id = lt.id WHERE ${SAME("lt", t)})`;
+
+/** Plays, time and last play of a song, whichever id it was played under. */
+const PLAYED = (u: User, t = "t") => sql`LEFT JOIN LATERAL (
+  SELECT count(*)::int AS count, coalesce(sum(p.duration_ms), 0)::float8 AS ms, max(p.played_at) AS last
+  FROM tracks st JOIN plays p ON p.user_id = ${u.id} AND p.track_id = st.id
+  WHERE ${SAME("st", t)}) s ON true`;
+
+interface SongRow {
+  song: Record<string, unknown>;
+  count: number;
+  ms: number;
+  last: Date | null;
+  liked: boolean;
+}
+
+const out = (r: SongRow, extra: Record<string, unknown> = {}): Record<string, unknown> => ({ ...r.song, count: r.count, ms: r.ms, last: r.last, liked: r.liked, ...extra });
+
+// --- An artist's songs ---
+
+/**
+ * Every song you played whose main artist this is, grouped by album: the albums most played
+ * first, each one's songs in the album's order.
+ */
+export async function artistSongs(u: User, artistId: string) {
+  const rows = await sql<(SongRow & { albumId: string; first: Date })[]>`
+    SELECT ${SONG()} AS song, g.count, g.ms, g.first, g.last, ${LIKED(u)} AS liked, t.album AS album_id
+    FROM (SELECT p.track_id, count(*)::int AS count, sum(p.duration_ms)::float8 AS ms, min(p.played_at) AS first, max(p.played_at) AS last
+          FROM plays p WHERE p.user_id = ${u.id} AND p.primary_artist_id = ${artistId} GROUP BY p.track_id) g
+    JOIN tracks t ON t.id = g.track_id LEFT JOIN albums a ON a.id = t.album`;
+
+  const albums = new Map<string, { album: unknown; count: number; ms: number; last: Date | null; songs: ReturnType<typeof out>[] }>();
+  for (const r of rows) {
+    let group = albums.get(r.albumId);
+    if (!group) {
+      group = { album: (r.song as { album: unknown }).album, count: 0, ms: 0, last: null, songs: [] };
+      albums.set(r.albumId, group);
+    }
+    group.count += r.count;
+    group.ms += r.ms;
+    if (r.last && (!group.last || r.last > group.last)) group.last = r.last;
+    group.songs.push(out(r, { first: r.first }));
+  }
+  const order = (s: Record<string, unknown>) => Number(s.disc_number ?? 1) * 1000 + Number(s.track_number ?? 0);
+  for (const g of albums.values()) g.songs.sort((a, b) => order(a) - order(b));
+  return [...albums.values()].sort((a, b) => b.count - a.count);
+}
+
+// --- Liked songs ---
+
+export async function likedSongs(u: User) {
+  const rows = await sql<(SongRow & { addedAt: Date })[]>`
+    SELECT ${SONG()} AS song, s.count, s.ms, s.last, true AS liked, l.added_at
+    FROM liked_tracks l JOIN tracks t ON t.id = l.track_id LEFT JOIN albums a ON a.id = t.album
+    ${PLAYED(u)}
+    WHERE l.user_id = ${u.id}
+    ORDER BY l.added_at DESC, t.id`;
+  return rows.map((r) => out(r, { added_at: r.addedAt }));
+}
+
+// --- Playlists ---
+
+/** Plays started from a playlist (Spotify's context), since the app started keeping it. */
+const FROM_PLAYLIST = (u: User, pl = "pl") => sql`LEFT JOIN LATERAL (
+  SELECT count(*)::int AS plays, coalesce(sum(p.duration_ms), 0)::float8 AS ms, max(p.played_at) AS last
+  FROM plays p WHERE p.user_id = ${u.id} AND p.context_uri = 'spotify:playlist:' || ${sql(pl)}.id) ctx ON true`;
+
+export async function playlistsOf(u: User) {
+  return sql`
+    SELECT pl.id, pl.name, pl.description, pl.owner_id, pl.owner_name, pl.images, pl.external_urls, pl.collaborative,
+      pl.public, pl.total, pl.owner_id = ${u.spotifyId} AS mine, pl.tracks_snapshot_id IS NOT NULL AS has_songs,
+      ctx.plays AS context_plays, ctx.ms AS context_ms, ctx.last AS context_last
+    FROM playlists pl ${FROM_PLAYLIST(u)}
+    WHERE pl.user_id = ${u.id}
+    ORDER BY pl.position`;
+}
+
+export async function playlistDetail(u: User, id: string) {
+  const [playlist] = await sql`
+    SELECT pl.id, pl.name, pl.description, pl.owner_id, pl.owner_name, pl.images, pl.external_urls, pl.collaborative,
+      pl.public, pl.total, pl.owner_id = ${u.spotifyId} AS mine, pl.tracks_snapshot_id IS NOT NULL AS has_songs,
+      ctx.plays AS context_plays, ctx.ms AS context_ms, ctx.last AS context_last
+    FROM playlists pl ${FROM_PLAYLIST(u)}
+    WHERE pl.user_id = ${u.id} AND pl.id = ${id}`;
+  if (!playlist) return null;
+  const songs = playlist.hasSongs
+    ? await sql<(SongRow & { position: number; addedAt: Date | null; fromHere: number })[]>`
+        SELECT ${SONG()} AS song, s.count, s.ms, s.last, ${LIKED(u)} AS liked, pt.position, pt.added_at,
+          (SELECT count(*)::int FROM plays p WHERE p.user_id = ${u.id} AND p.track_id = t.id
+             AND p.context_uri = 'spotify:playlist:' || ${id}) AS from_here
+        FROM playlist_tracks pt JOIN tracks t ON t.id = pt.track_id LEFT JOIN albums a ON a.id = t.album
+        ${PLAYED(u)}
+        WHERE pt.user_id = ${u.id} AND pt.playlist_id = ${id}
+        ORDER BY pt.position`
+    : [];
+  return { playlist, songs: songs.map((r) => out(r, { position: r.position, added_at: r.addedAt, from_here: r.fromHere })) };
+}

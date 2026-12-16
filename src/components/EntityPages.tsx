@@ -1,14 +1,15 @@
 // An artist's, an album's or a track's page: what you listened to of it, and when.
 // Built on YourSpotify's /artist/:id/stats, /album/:id/stats and /track/:id/stats.
 
-import { invalidate, useApi, Dropdown, useToast, Ban, ExternalLink, ListMusic, MoreHorizontal, Play, ToolbarExtras } from "@paulbayfield/ui";
+import { invalidate, useApi, Dropdown, useToast, Ban, ExternalLink, Heart, ListMusic, MoreHorizontal, Play, ToolbarExtras } from "@paulbayfield/ui";
 import { useMemo, useState, type ReactNode } from "react";
-import { api, type Album, type Artist, type Info, type Rank, type Track, type TrackWithAlbum } from "../lib/api";
+import { api, type Album, type AlbumSongs, type Artist, type Info, type Rank, type Track, type TrackWithAlbum } from "../lib/api";
 import { useApp } from "../lib/app";
 import { useSettings } from "../lib/settings";
 import { HourChart, TimeChart, type Bucket } from "./charts";
 import { ArtistNames, Cover, MediaList, mmss } from "./music";
 import { Panel } from "./Dashboard";
+import { SongList } from "./songs";
 
 type Kind = "artist" | "album" | "track";
 
@@ -65,7 +66,7 @@ function Header({ images, kind, title, subtitle, url, children }: { images: Arti
   );
 }
 
-function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="stat">
       <span className="stat-label">{label}</span>
@@ -139,7 +140,7 @@ function Never({ kind, title }: { kind: Kind; title: string }) {
   );
 }
 
-function Loading({ error }: { error: string | null }) {
+export function Loading({ error }: { error: string | null }) {
   const { t } = useSettings();
   return (
     <>
@@ -251,6 +252,7 @@ export function ArtistPage({ id }: { id: string }) {
             />
           </Panel>
         </div>
+        <ArtistSongs id={id} />
         <section className="card">
           <div className="card-head">
             <span className="card-title">{t("whenYouListen")}</span>
@@ -262,6 +264,91 @@ export function ArtistPage({ id }: { id: string }) {
     </>
   );
 }
+
+type AlbumOrder = "plays" | "newest" | "oldest";
+
+/** Every song of the artist you played, album by album. */
+function ArtistSongs({ id }: { id: string }) {
+  const { t, f } = useSettings();
+  const { navigate, me } = useApp();
+  const albums = useApi<AlbumSongs[]>(`/app/artist/${encodeURIComponent(id)}/songs`).data;
+  const [order, setOrder] = useState<AlbumOrder>("plays");
+  const [likedOnly, setLikedOnly] = useState(false);
+  const shown = useMemo(() => {
+    if (!albums) return [];
+    const date = (g: AlbumSongs) => g.album.release_date ?? "";
+    const list = albums
+      .map((g) => (likedOnly ? { ...g, songs: g.songs.filter((s) => s.liked) } : g))
+      .filter((g) => g.songs.length > 0);
+    if (order === "newest") list.sort((a, b) => date(b).localeCompare(date(a)));
+    else if (order === "oldest") list.sort((a, b) => date(a).localeCompare(date(b)));
+    return list;
+  }, [albums, order, likedOnly]);
+  if (!albums?.length) return null;
+  const songs = albums.reduce((n, g) => n + g.songs.length, 0);
+  const anyLiked = albums.some((g) => g.songs.some((s) => s.liked));
+
+  return (
+    <section className="card artist-songs">
+      <div className="card-head">
+        <span className="card-title">{t("allSongs")}</span>
+        <span className="card-hint">{t("songsOnAlbumsN", { songs: f.number(songs), albums: f.number(albums.length) })}</span>
+        <div className="card-tools">
+          {(anyLiked || me.access.library) && (
+            <button
+              className={`toggle-chip${likedOnly ? " active" : ""}`}
+              aria-pressed={likedOnly}
+              onClick={() => setLikedOnly((v) => !v)}
+              title={t("likedOnly")}
+            >
+              <Heart size={13} filled={likedOnly} />
+              <span>{t("likedOnly")}</span>
+            </button>
+          )}
+          <div className="segmented" role="group" aria-label={t("sortAlbums")}>
+            {(["plays", "newest", "oldest"] as const).map((o) => (
+              <button key={o} className={order === o ? "active" : ""} onClick={() => setOrder(o)}>
+                {t(o === "plays" ? "mostPlayed" : o)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      {shown.length === 0 ? (
+        <p className="empty-card">{t("noLikedSongsHere")}</p>
+      ) : (
+        shown.map((g) => (
+          <div className="album-group" key={g.album.id ?? "none"}>
+            <div
+              className="album-group-head"
+              role="button"
+              tabIndex={0}
+              onClick={() => g.album.id && navigate({ name: "album", id: g.album.id })}
+              onKeyDown={(e) => e.key === "Enter" && g.album.id && navigate({ name: "album", id: g.album.id })}
+            >
+              <Cover images={g.album.images ?? undefined} size={44} kind="album" />
+              <span className="media-text">
+                <span className="media-title">{g.album.name ?? t("unknown")}</span>
+                <span className="media-subtitle">
+                  {[g.album.release_date?.slice(0, 4), g.album.album_type && t(albumTypeKey(g.album.album_type)), t("tracksN", { n: g.songs.length })]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+              <span className="media-numbers">
+                <b>{t("playsN", { n: f.number(g.count) })}</b>
+                <span>{f.duration(g.ms / 1000)}</span>
+              </span>
+            </div>
+            <SongList songs={g.songs} mode="album" limit={50} />
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
+
+const albumTypeKey = (type: string) => (type === "single" ? "albumTypeSingle" : type === "compilation" ? "albumTypeCompilation" : "albumTypeAlbum");
 
 // --- Album ---
 

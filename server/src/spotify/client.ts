@@ -5,8 +5,8 @@
 // Retry-After and tries again.
 //
 // The endpoints are the ones YourSpotify uses today: since Spotify's 2026 changes for apps in
-// development mode, tracks, albums and artists are fetched one by one (the batch endpoints are gone)
-// and playlists are created with POST /me/playlists.
+// development mode, tracks, albums and artists are fetched one by one (the batch endpoints are gone),
+// playlists are created with POST /me/playlists, and their songs live under /playlists/{id}/items.
 
 import { spotify } from "../config.ts";
 import { sql } from "../db.ts";
@@ -125,6 +125,8 @@ export interface Tokens {
   refreshToken?: string;
   /** Epoch ms. */
   expiresIn: number;
+  /** The scopes the user granted, space-separated (Spotify sends them with every token). */
+  scope?: string;
 }
 
 export function authorizeUrl(state: string): string {
@@ -140,7 +142,7 @@ export function authorizeUrl(state: string): string {
 }
 
 export async function exchangeCode(code: string): Promise<Tokens> {
-  const data = await call<{ access_token: string; refresh_token: string; expires_in: number }>(
+  const data = await call<{ access_token: string; refresh_token: string; expires_in: number; scope?: string }>(
     ACCOUNTS,
     {
       method: "POST",
@@ -149,11 +151,11 @@ export async function exchangeCode(code: string): Promise<Tokens> {
     },
     "high",
   );
-  return { accessToken: data.access_token, refreshToken: data.refresh_token, expiresIn: Date.now() + data.expires_in * 1000 };
+  return { accessToken: data.access_token, refreshToken: data.refresh_token, expiresIn: Date.now() + data.expires_in * 1000, scope: data.scope };
 }
 
 async function refresh(refreshToken: string): Promise<Tokens> {
-  const data = await call<{ access_token: string; refresh_token?: string; expires_in: number }>(
+  const data = await call<{ access_token: string; refresh_token?: string; expires_in: number; scope?: string }>(
     ACCOUNTS,
     {
       method: "POST",
@@ -163,7 +165,7 @@ async function refresh(refreshToken: string): Promise<Tokens> {
     "high",
   );
   // Spotify sometimes rotates the refresh token.
-  return { accessToken: data.access_token, refreshToken: data.refresh_token, expiresIn: Date.now() + data.expires_in * 1000 };
+  return { accessToken: data.access_token, refreshToken: data.refresh_token, expiresIn: Date.now() + data.expires_in * 1000, scope: data.scope };
 }
 
 /** Calls Spotify with a fresh access token (used right after the code exchange, before a user exists). */
@@ -189,7 +191,8 @@ async function accessToken(userId: string): Promise<string> {
         const t = await refresh(u.refreshToken!);
         await sql`
           UPDATE users SET access_token = ${t.accessToken}, expires_in = ${t.expiresIn},
-            refresh_token = coalesce(${t.refreshToken ?? null}, refresh_token)
+            refresh_token = coalesce(${t.refreshToken ?? null}, refresh_token),
+            granted_scopes = coalesce(${t.scope ?? null}, granted_scopes)
           WHERE id = ${userId}`;
         return t.accessToken;
       } catch (e) {
@@ -254,15 +257,32 @@ export interface SpotifyTrack {
   uri?: string;
 }
 export interface RecentlyPlayed {
-  items: { played_at: string; track: SpotifyTrack }[];
+  items: { played_at: string; track: SpotifyTrack; context?: { type?: string; uri?: string } | null }[];
   next: string | null;
 }
 export interface SpotifyPlaylist {
   id: string;
   name: string;
-  owner: { id: string };
-  images?: SpotifyImage[];
+  description?: string | null;
+  owner: { id: string; display_name?: string | null };
+  images?: SpotifyImage[] | null;
+  snapshot_id?: string;
+  collaborative?: boolean;
+  public?: boolean | null;
+  external_urls?: Record<string, string>;
+  /** `items` since Spotify's February 2026 changes, `tracks` before. */
+  items?: { total: number };
   tracks?: { total: number };
+}
+/** A row of GET /playlists/{id}/items (`item` since February 2026, `track` before): a track or an episode. */
+export interface PlaylistItem {
+  added_at: string | null;
+  item?: (SpotifyTrack & { type?: string }) | null;
+  track?: (SpotifyTrack & { type?: string }) | null;
+}
+export interface SavedTrack {
+  added_at: string;
+  track: SpotifyTrack;
 }
 
 export function spotifyFor(userId: string) {
@@ -343,19 +363,37 @@ export function spotifyFor(userId: string) {
       console.log(`[play] ${uri} on ${device ? `${device.name} (${device.type})` : "no named device"}${scope ? "" : " (no playback-state scope)"}; now playing: ${playing ?? "nothing"}`);
       return { scope, device: device ? device.name : null, playing };
     },
-    async playlists() {
+    /** The playlists in the user's library: theirs and the ones they follow, in Spotify's order. */
+    async playlists(priority: Priority = "high") {
       const items: SpotifyPlaylist[] = [];
       let url: string | null = "/me/playlists?limit=50";
       for (let page = 0; url && page < 40; page++) {
-        const data: { items: SpotifyPlaylist[]; next: string | null } = await get(url, "high");
+        const data: { items: SpotifyPlaylist[]; next: string | null } = await get(url, priority);
         items.push(...data.items.filter(Boolean));
         url = data.next;
       }
       return items;
     },
+    /**
+     * The songs of a playlist. Spotify only gives them for the user's own playlists (and the ones
+     * they collaborate on): for the others, this is a 403 or nothing.
+     */
+    async playlistItems(playlistId: string, priority: Priority = "normal") {
+      const items: PlaylistItem[] = [];
+      let url: string | null = `/playlists/${encodeURIComponent(playlistId)}/items?limit=50&additional_types=track`;
+      for (let page = 0; url && page < 200; page++) {
+        const data: { items?: PlaylistItem[]; next?: string | null } = await get(url, priority);
+        items.push(...(data.items ?? []).filter(Boolean));
+        url = data.next ?? null;
+      }
+      return items;
+    },
+    /** One page of liked songs, most recently liked first. */
+    savedTracks: (offset: number, priority: Priority = "normal") =>
+      get<{ items: SavedTrack[]; next: string | null; total: number }>(`/me/tracks?limit=50&offset=${offset}`, priority),
     async addToPlaylist(playlistId: string, trackIds: string[]) {
       for (let i = 0; i < trackIds.length; i += 100) {
-        await send("POST", `/playlists/${encodeURIComponent(playlistId)}/tracks`, { uris: trackIds.slice(i, i + 100).map((id) => `spotify:track:${id}`) });
+        await send("POST", `/playlists/${encodeURIComponent(playlistId)}/items`, { uris: trackIds.slice(i, i + 100).map((id) => `spotify:track:${id}`) });
       }
     },
     async createPlaylist(name: string, trackIds: string[]) {
@@ -366,7 +404,7 @@ export function spotifyFor(userId: string) {
         description: "",
       });
       for (let i = 0; i < trackIds.length; i += 100) {
-        await send("POST", `/playlists/${encodeURIComponent(created.id)}/tracks`, { uris: trackIds.slice(i, i + 100).map((id) => `spotify:track:${id}`) });
+        await send("POST", `/playlists/${encodeURIComponent(created.id)}/items`, { uris: trackIds.slice(i, i + 100).map((id) => `spotify:track:${id}`) });
       }
       return created;
     },

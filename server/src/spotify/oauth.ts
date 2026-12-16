@@ -12,6 +12,7 @@ import { requireUser, startSession, type AppEnv } from "../auth.ts";
 import { getUser, type User } from "../users.ts";
 import { authorizeUrl, exchangeCode, spotifyFor, withToken } from "./client.ts";
 import { pollUser } from "./poller.ts";
+import { syncLibrary } from "./library.ts";
 
 export const oauthRoutes = new Hono<AppEnv>();
 
@@ -37,6 +38,7 @@ oauthRoutes.get("/spotify/callback", async (c) => {
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken ?? null,
       expiresIn: tokens.expiresIn,
+      grantedScopes: tokens.scope ?? null,
       pollError: null,
     };
 
@@ -65,6 +67,8 @@ oauthRoutes.get("/spotify/callback", async (c) => {
     }
     await startSession(c, user, "spotify");
     void pollUser(user.id).catch(() => {});
+    // New scopes may have just been granted: fetch liked songs and playlists without waiting.
+    void syncLibrary(user.id).catch(() => {});
     return c.redirect("/");
   } catch (e) {
     console.warn("Spotify sign-in failed:", e);
